@@ -1,132 +1,258 @@
 # GraphMPA
 
+[![ACL 2025 Findings](https://img.shields.io/badge/ACL%202025-Findings-blue)](https://aclanthology.org/2025.findings-acl.1108/)
+[![arXiv](https://img.shields.io/badge/arXiv-2506.17951-b31b1b.svg)](https://arxiv.org/abs/2506.17951)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/tangquanwei/GraphMPA/blob/main/notebooks/train_mspa_colab.ipynb)
+[![Project Page](https://img.shields.io/badge/Project-Page-teal)](https://tangquanwei.github.io/GraphMPA/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](setup.py)
+
+The official implementation of **GraphMPA**: *A Comprehensive Graph Framework for Question Answering with Mode-Seeking Preference Alignment* (Findings of ACL 2025).
+
 ## Overview
 
-The official implementation of GraphMPA: 
+Traditional RAG faces challenges in achieving global understanding across long/fragmented documents and aligning responses with human quality preferences. **GraphMPA** addresses both issues with a two-part framework:
 
-A Comprehensive Graph Framework for Question Answering with Mode-Seeking Preference Alignment
+1. **Summarization-based Hierarchical Graph (Section 3.1):** Splits documents into multi-granularity chunks, connects semantically similar nodes via cosine similarity above threshold $\tau$, groups nodes with Leiden community detection, and recursively summarizes each community into higher-level abstract nodes.
+2. **Mode-Seeking Preference Alignment (Section 3.2):** Auto-synthesizes preference pairs $(x, y_w, y_l)$ using progressive context subsets $C_1 \subset C_2 \subset \dots \subset C_K$ and small-scale LLMs, then optimizes the policy with reverse-KL Mode-Seeking loss (`exo_pair` in TRL) instead of mean-seeking DPO.
 
-Traditional RAG face challenges in achieving global understanding and aligning responses with human ethical and quality preferences. To address these issues, we propose GraphMPA, a comprehensive graph-based framework with mode-seeking preference alignment. Our approach constructs a hierarchical document graph using a general similarity measurement, mimicking human cognitive processes for information understanding and synthesis.
+![GraphMPA Framework](img/graphmpa.png)
 
-![graphMPA](img/graphmpa.png)
-
+---
 
 ## Installation
 
-Before using GraphMPA, ensure Python 3.11+ is installed. 
-
-### Clone the GraphMPA repository:
+Python 3.10+ (3.11 recommended) is required.
 
 ```bash
 git clone https://github.com/tangquanwei/GraphMPA.git
-cd raptor
+cd GraphMPA
 ```
 
-### Install necessary dependencies:
+### Option 1: Conda + Editable Install (Recommended)
 
-Using conda:
 ```bash
 conda create --name graph_mpa python=3.11 -y
 conda activate graph_mpa
+
+# Core + HuggingFace local models (Qwen / LLaMA / BGE-M3)
+pip install -e ".[hf]"
+
+# Or install with MSPA training dependencies (TRL + PEFT + bitsandbytes)
+pip install -e ".[hf,train]"
+
+# Or lightweight install for OpenAI / vLLM / Ollama API only (no local GPU needed)
+pip install -e ".[openai]"
 ```
 
-Or using pip:   
+### Option 2: `requirements.txt`
 
 ```bash
 pip install -r requirements.txt
+pip install -e .
 ```
 
-## Basic Usage
+---
 
-To get started with GraphMPA, follow these steps:
+## 1-Minute Quickstart
 
-### Setting Up 
+### 1. Zero-GPU Smoke Test (verify installation in ~1 second)
 
-Download model, recommend is here:
-
-LLM: `Qwen/Qwen2.5-7B-Instruct`
-
-Embedding: `BAAI/bge-m3`
-
-### Load model 
-
-Load Embedding model:
-
-```python
-from gmpa.embed import STEmbedder
-model_path = 'BAAI/bge-m3'
-device_map = 'auto'
-embedder = STEmbedder(model_path, device_map)
+```bash
+python examples/quickstart.py --backend mock
 ```
 
-Load Language model:
+### 2. Run with an OpenAI-Compatible API (OpenAI / vLLM / Ollama / DeepSeek — no local GPU needed)
 
-```python
-from gmpa.llm import HF_LLM
-model_path = 'Qwen/Qwen2.5-7B-Instruct'
-device_map = 'auto'
-llm = HF_LLM(model_path, device_map)
+```bash
+export OPENAI_API_KEY="your-api-key"
+# Optional: export OPENAI_BASE_URL="http://localhost:8000/v1"
+python examples/quickstart.py \
+  --backend openai \
+  --llm-model gpt-4o-mini \
+  --embed-model text-embedding-3-small
 ```
 
-Build RAG Object:
+### 3. Run Locally with HuggingFace Models (Paper Default)
 
 ```python
-from gmpa import Rag
+from gmpa import HF_LLM, Rag, STEmbedder
+
+# 1. Load Embedding & Language models (auto-downloaded from HuggingFace Hub)
+embedder = STEmbedder("BAAI/bge-m3")  # auto-selects cuda / mps / cpu
+llm = HF_LLM("Qwen/Qwen2.5-7B-Instruct", device_map="auto")
+
+# 2. Build a 2-layer hierarchical graph
 rag = Rag(embedder, llm)
-```
-
-Load Data:
-
-```python
-path = "data/The Great Gatsby.txt"
-with open(path, encoding='latin-1') as f:
+with open("data/sample_cities.txt", encoding="utf-8") as f:
     text = f.read()
-len(text)
-```
 
-Construct Database:
-
-```Python
 rag.build(
     document=text,
-    chinese=True,
+    community_algorithm="leiden",
+    num_layers=2,
+    threshold=0.5,
+    top_k=10,
+    chinese=False,  # Set True for Chinese documents
     enable_large_chunk_summary=True,
+    normalize_embeddings=True,
+    cache_file_name="output/cache/sample.pkl",
+)
+
+# 3. Save & reload the graph index without re-summarizing
+rag.save("output/index/sample")
+rag = Rag.load("output/index/sample", embedder=embedder, qa_llm=llm)
+
+# 4. Retrieve across all layers and generate a reasoned answer
+question = "What is Shanghai known for and where is it located?"
+answer, context = rag.answer(question, top_k=5, return_context=True)
+print(answer)
+```
+
+> **Tip (China / restricted networks):** Set `export HF_ENDPOINT=https://hf-mirror.com` before loading HuggingFace models.
+>
+> **Tip (Low VRAM < 16 GB):** Pass `load_in_4bit=True` to `HF_LLM(...)` or use a smaller model such as `Qwen/Qwen2.5-1.5B-Instruct` with `BAAI/bge-small-en-v1.5`.
+
+---
+
+## Reproducing Mode-Seeking Preference Alignment (MSPA)
+
+### One-Click Google Colab (Free T4 GPU)
+
+Click the badge below to reproduce the full pipeline—**hierarchical graph construction → preference dataset synthesis → 4-bit QLoRA MSPA training → evaluation**—directly on a free Google Colab T4 GPU (15 GB VRAM):
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/tangquanwei/GraphMPA/blob/main/notebooks/train_mspa_colab.ipynb)
+
+### Local CLI Training
+
+#### Step 1: Synthesize Preference Dataset ($\mathcal{D}_{\text{pref}}$)
+
+Use `gmpa.build_preference_samples` to retrieve progressive contexts $C_1, \dots, C_K$ and construct TRL-ready JSONL records (`chosen`: `###Reason: ...\n###Answer: ...`, `rejected`: `<answer>`, matching Appendix L):
+
+```python
+from gmpa import build_preference_samples
+
+qa_items = [
+    {"question": "Does histologic chorioamnionitis correspond to clinical chorioamnionitis?", "answer": "yes"},
+]
+build_preference_samples(
+    qa_items=qa_items,
+    rag=rag,
+    llm=llm,
+    max_k=5,
+    output_jsonl="output/pref_train.jsonl",
 )
 ```
 
-Sample Question Retrieve:
+#### Step 2: Run MSPA Training (Reverse-KL / EXO)
 
-```Python
-question="What is the main content of this book?"
-context=rag.retrive(question)
-print(context)
+Paper default hyperparameters (Section 4.1): `learning_rate=1e-5`, effective `batch_size=4`, `epochs=2`, `trl` `DPOTrainer` with `loss_type="exo_pair"`.
+
+```bash
+python scripts/train_mspa.py \
+  --model_name Qwen/Qwen2.5-7B-Instruct \
+  --train_file output/pref_train.jsonl \
+  --output_dir output/mspa-qwen7b-lora \
+  --loss_type ms \
+  --beta 0.1 \
+  --learning_rate 1e-5 \
+  --epochs 2 \
+  --per_device_batch_size 1 \
+  --grad_accum_steps 4 \
+  --load_in_4bit
 ```
 
-Make a prompt:
+To run the **DPO ablation baseline** (`w/ DPO` in Table 3), switch `--loss_type ms` to `--loss_type dpo`.
 
-```Python
-promplate="""Given the Question, Context below, provide a logical reasoning to get the answer. Please use the format of: ##Reason: <reason> ##Answer: <answer>.
+#### Step 3: Load the Aligned LoRA Adapter for Inference
 
-Question: {question}
-
-Context: {context}"""
-prompt=promplate.format(question=question, context=context)
-print(prompt)
+```python
+aligned_llm = HF_LLM(
+    "Qwen/Qwen2.5-7B-Instruct",
+    device_map="auto",
+    adapter_path="output/mspa-qwen7b-lora",
+    load_in_4bit=True,
+)
+rag = Rag.load("output/index/sample", embedder=embedder, qa_llm=aligned_llm)
+print(rag.answer("Your question here"))
 ```
 
-Answer Question:
+---
 
-```Python
-answer=llm.answer_question(prompt)
-print(answer)
+## Paper Experimental Settings Reference
+
+| Parameter | Paper Default | Notes |
+| --- | --- | --- |
+| Backbones | `Llama-3.1-8B-Instruct`, `Qwen2.5-7B-Instruct`, `Ministral-8B-Instruct-2410` | Set via `HF_LLM` or `GRAPHMPA_MODEL_DIR` |
+| Embedder | `BAAI/bge-m3` | Dense cosine similarity (`normalize_embeddings=True`) |
+| Graph Layers (`num_layers`) | `2` | Optimal in Figure 4 (2–3 layers) |
+| Edge Threshold ($\tau$) | `0.5` | Optimal in Appendix G (Figure 9) |
+| Community Detection | `leiden` | `leidenalg.ModularityVertexPartition` |
+| Retrieval Top-K (`top_k`) | `3`–`5` | Optimal in Figure 5 |
+| Alignment Optimizer | TRL `exo_pair` (MS), `lr=1e-5`, `batch_size=4`, `epochs=2` | Implemented in `scripts/train_mspa.py` & `gmpa/preference.py` |
+
+### Datasets (Table 2)
+
+Configure dataset and optional local model directories with environment variables instead of editing source files:
+
+```bash
+export GRAPHMPA_DATA_DIR=/path/to/datasets
+export GRAPHMPA_MODEL_DIR=/path/to/local/models  # optional; defaults to HuggingFace Hub IDs
 ```
+
+| Dataset | Task Type | Metric | Source |
+| --- | --- | --- | --- |
+| QASPER | Generative QA | ROUGE-F1 | `allenai/qasper` |
+| QuALITY | Long-Document Choice QA | Accuracy | [nyu-mll/quality](https://github.com/nyu-mll/quality) |
+| RiddleSense | Commonsense Choice QA | Accuracy | `INK-USC/riddle_sense` |
+| PubMedQA | Medical QA | MIRAGE Accuracy | `qiaojin/PubMedQA` |
+| MedQA | Medical QA | MIRAGE Accuracy | [MedQA](https://github.com/jind11/MedQA) |
+| MedMCQA | Medical QA | MIRAGE Accuracy | `openlifescienceai/medmcqa` |
+
+---
+
+## Running Tests (CPU Only)
+
+```bash
+pip install -e ".[dev]"
+pytest -v
+```
+
+---
+
+## Repository Structure
+
+```text
+GraphMPA/
+├── gmpa/
+│   ├── rag.py             # Hierarchical GraphMPA Rag class (build, retrieve, answer, save/load)
+│   ├── db.py              # FAISSDB + Leiden / Louvain community graph construction
+│   ├── embed.py           # STEmbedder, BgeM3Embedder, OpenAIEmbedder
+│   ├── llm.py             # HF_LLM (with LoRA / 4-bit), MistralLLM, OpenAILLM
+│   ├── preference.py      # MSPA preference dataset synthesis & reverse-KL loss (Eq. 8 & 14)
+│   ├── text_splitter.py   # English token splitter & ChineseRecursiveTextSplitter
+│   └── utils.py           # Device detection (NPU/CUDA/MPS/CPU) & serialization helpers
+├── scripts/
+│   └── train_mspa.py      # CLI training script for MSPA (exo_pair) and DPO ablation
+├── notebooks/
+│   └── train_mspa_colab.ipynb  # End-to-end Google Colab T4 reproduction notebook
+├── examples/
+│   └── quickstart.py      # 1-minute quickstart (mock / OpenAI API / HuggingFace)
+├── tests/
+│   └── test_gmpa.py       # CPU-only unit tests (no GPU or network required)
+├── data/
+│   └── sample_cities.txt  # Lightweight sample text from Figure 1 / Appendix A
+└── util.py                # Dataset & model registry helpers (env-var configurable)
+```
+
+---
 
 ## Contributing
 
 GraphMPA is an open-source project, and contributions are warmly welcomed. Whether you're fixing bugs, implementing new features, or enhancing the documentation, your efforts are greatly appreciated.
 
 ## Citing
-```
+
+```bibtex
 @inproceedings{tang-etal-2025-comprehensive,
     title = "A Comprehensive Graph Framework for Question Answering with Mode-Seeking Preference Alignment",
     author = "Tang, Quanwei  and
@@ -153,4 +279,4 @@ GraphMPA is an open-source project, and contributions are warmly welcomed. Wheth
 }
 ```
 
-If you find our paper or this repository helpful, please consider citing our work – it’s much appreciated! 😊
+If you find our paper or this repository helpful, please consider citing our work – it's much appreciated! 😊

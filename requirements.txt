@@ -1,21 +1,31 @@
-CyberDB
-faiss_cpu
-jsonlines
+# Core graph construction & retrieval dependencies
+numpy>=1.24
+faiss-cpu>=1.7.4
+networkx>=3.1
+python-igraph>=0.11
+leidenalg>=0.10
+tiktoken>=0.5
+tqdm>=4.66
+loguru>=0.7
+jsonlines>=4.0
+pyarrow>=14.0
+langchain-text-splitters>=0.2
 
-fire
-langchain
-loguru
-networkx
-python_igraph
-leidenalg
+# Local HuggingFace models (LLM + Embedding)
+torch>=2.1
+transformers>=4.44
+accelerate>=0.33
+sentence-transformers>=3.0
+peft>=0.12
 
-peft
-pyarrow
-sentence_transformers
-setuptools
-tiktoken
-tqdm
+# OpenAI-compatible API backend (optional: OpenAI / vLLM / Ollama / DeepSeek)
+openai>=1.40
 
-# if using Mistral
-mistral_common
-mistral_inference
+# Optional: MSPA training (or install via `pip install -e ".[train]"`)
+# trl>=0.11
+# datasets>=2.20
+# bitsandbytes>=0.43
+
+# Optional: native Mistral inference (`pip install -e ".[mistral]"`)
+# mistral-common>=1.3
+# mistral-inference>=1.3
