@@ -231,3 +231,36 @@ def test_run_eval_mock_cli(tmp_path):
     metrics = json.loads((out_dir / "metrics.json").read_text(encoding="utf-8"))
     assert metrics["num_samples"] == 3
     assert (out_dir / "predictions.jsonl").exists()
+
+
+def test_build_pref_data_mock_cli(tmp_path):
+    out_jsonl = tmp_path / "pref.jsonl"
+    index_dir = tmp_path / "train_idx"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "scripts/build_pref_data.py",
+            "--dataset",
+            "pubmedqa",
+            "--backend",
+            "mock",
+            "--threshold",
+            "0.1",
+            "--max_k",
+            "2",
+            "--use_gold_reason",
+            "--index_dir",
+            str(index_dir),
+            "--output_jsonl",
+            str(out_jsonl),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "Built 4 preference pairs" in proc.stdout
+    lines = out_jsonl.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == 4
+    first = json.loads(lines[0])
+    assert first["chosen"].startswith("###Reason:")
+    assert "###Answer:" in first["chosen"]

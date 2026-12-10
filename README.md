@@ -8,6 +8,8 @@
 
 The official implementation of **GraphMPA**: *A Comprehensive Graph Framework for Question Answering with Mode-Seeking Preference Alignment* (Findings of ACL 2025).
 
+> **Looking to reproduce the paper quickly?** Follow the end-to-end **[Reproduction Recipe (REPRODUCE.md)](REPRODUCE.md)** or run `bash recipes/reproduce_pubmedqa.sh` (verified on free Google Colab T4 15 GB GPU).
+
 ## Overview
 
 Traditional RAG faces challenges in achieving global understanding across long/fragmented documents and aligning responses with human quality preferences. **GraphMPA** addresses both issues with a two-part framework:
@@ -256,8 +258,12 @@ GraphMPA/
 │   ├── preference.py      # MSPA preference dataset synthesis & reverse-KL loss (Eq. 8 & 14)
 │   ├── text_splitter.py   # English token splitter & ChineseRecursiveTextSplitter
 │   └── utils.py           # Device detection (NPU/CUDA/MPS/CPU) & serialization helpers
+├── REPRODUCE.md           # Step-by-step reproduction recipe (CPU / Colab T4 / 24GB+ GPU)
+├── recipes/
+│   └── reproduce_pubmedqa.sh  # One-command end-to-end PubMedQA reproduction pipeline
 ├── scripts/
 │   ├── run_eval.py        # Benchmark inference & evaluation (PubMedQA: basic_llm / basic_rag / graphmpa)
+│   ├── build_pref_data.py # CLI to synthesize MSPA preference dataset D_pref
 │   └── train_mspa.py      # CLI training script for MSPA (exo_pair) and DPO ablation
 ├── notebooks/
 │   └── train_mspa_colab.ipynb  # End-to-end Google Colab T4 reproduction notebook
