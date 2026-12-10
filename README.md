@@ -47,7 +47,14 @@ Standard RAG misses global cross-passage context, while entity-extraction GraphR
 | **GraphMPA (Ours)** | **No (general similarity)** | **Full similarity graph + Leiden** | **Mode-Seeking (Reverse-KL)** | **Yes (4B–8B, 4-bit T4)** |
 
 <div align="center">
-  <img src="img/graphmpa.png" alt="GraphMPA Framework" width="92%" />
+  <a href="https://tangquanwei.github.io/GraphMPA/#method">
+    <img src="img/graphmpa_demo.gif" alt="GraphMPA 3-Act Animated Walkthrough (Indexing, Retrieval, MSPA Training)" width="96%" />
+  </a>
+  <br />
+  <sub>
+    <b>3-Act Animated Walkthrough (PubMedQA):</b> Document → Hierarchical Leiden Index · Cross-Layer Retrieval → Reasoned Answer · Reverse-KL MSPA Training.
+    <a href="https://tangquanwei.github.io/GraphMPA/#method"><b>▶ Open interactive player with timeline scrubber &amp; node inspection</b></a>
+  </sub>
 </div>
 
 ---
@@ -259,8 +266,12 @@ GraphMPA/
 │   ├── text_splitter.py        # English token splitter & ChineseRecursiveTextSplitter
 │   └── utils.py                # Device detection (NPU/CUDA/MPS/CPU) & serialization
 ├── app.py                      # Interactive Gradio + Plotly web demo (HF Spaces ready)
+├── index.html                  # Bilingual interactive project page (GitHub Pages)
+├── assets/
+│   └── graphmpa_stage.js       # Code-driven 3-act SVG interactive animation engine (EN/ZH)
 ├── img/
-│   ├── graphmpa.png            # Framework architecture diagram
+│   ├── graphmpa_demo.gif       # Animated 3-act walkthrough (English)
+│   ├── graphmpa_demo_zh.gif    # Animated 3-act walkthrough (Chinese)
 │   └── social_preview.png      # 1280x640 GitHub Social Preview banner
 ├── REPRODUCE.md                # Full reproduction recipe (CPU / Colab T4 / 24GB+ GPU)
 ├── recipes/

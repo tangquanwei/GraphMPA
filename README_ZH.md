@@ -47,7 +47,14 @@
 | **GraphMPA（本文）** | **否（通用语义相似度）** | **完整相似度图 + Leiden 社区** | **逆 KL 寻峰对齐（MSPA）** | **是（免费 T4 4-bit 可跑）** |
 
 <div align="center">
-  <img src="img/graphmpa.png" alt="GraphMPA 整体框架" width="92%" />
+  <a href="https://tangquanwei.github.io/GraphMPA/?lang=zh#method">
+    <img src="img/graphmpa_demo_zh.gif" alt="GraphMPA 三幕动态原理解析（层次建图、跨层检索推理、MSPA 寻峰训练）" width="96%" />
+  </a>
+  <br />
+  <sub>
+    <b>三幕动态原理解析（PubMedQA 医疗问答）：</b>文档 → 层次图索引 · 问题 → 跨层检索推理 · 逆 KL MSPA 寻峰训练。
+    <a href="https://tangquanwei.github.io/GraphMPA/?lang=zh#method"><b>▶ 点击前往交互式网页播放器（支持拖拽进度条与节点悬停查看原文）</b></a>
+  </sub>
 </div>
 
 ---
@@ -259,8 +266,12 @@ GraphMPA/
 │   ├── text_splitter.py        # 英文 token 切分器 & 中文递归切分器
 │   └── utils.py                # 设备检测（NPU/CUDA/MPS/CPU）与工具函数
 ├── app.py                      # Gradio + Plotly 交互式网页演示（支持 HF Spaces）
+├── index.html                  # 中英双语交互式项目主页（GitHub Pages）
+├── assets/
+│   └── graphmpa_stage.js       # 代码驱动的三幕 SVG 交互动画引擎（中英双语）
 ├── img/
-│   ├── graphmpa.png            # 方法架构图
+│   ├── graphmpa_demo.gif       # 三幕动态原理演示（英文版）
+│   ├── graphmpa_demo_zh.gif    # 三幕动态原理演示（中文版）
 │   └── social_preview.png      # 1280x640 GitHub Social Preview 封面图
 ├── REPRODUCE.md                # 完整复现手册（CPU / Colab T4 / 24GB+ GPU）
 ├── recipes/

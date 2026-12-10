@@ -14,6 +14,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
     <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+    <script src="assets/graphmpa_stage.js"></script>
     <style>
         :root {
             --bg-paper: #f8f6f2;
@@ -335,11 +336,11 @@
                     A unified two-stage architecture combining similarity-driven hierarchical graph summarization with reverse-KL mode-seeking alignment.
                 </p>
 
-                <!-- Architecture Figure -->
-                <div class="mt-10 card p-4 md:p-6">
-                    <img src="img/graphmpa.png" alt="GraphMPA Architecture" class="w-full rounded-lg border border-slate-100" />
+                <!-- Interactive 3-Act Animated Pipeline Stage (replaces static diagram) -->
+                <div class="mt-10">
+                    <div id="graphmpa-animated-stage"></div>
                     <p class="text-center text-xs text-slate-500 mt-3" data-i18n="fig_caption">
-                        Overview of GraphMPA: (Left) Summarization-based hierarchical document graph; (Right) Progressive-context preference synthesis and Mode-Seeking Preference Alignment.
+                        Interactive 3-Act Animation (PubMedQA): Click any act tab, scrub the timeline, or hover nodes to trace Indexing → Cross-Layer QA → MSPA Reverse-KL Training.
                     </p>
                 </div>
 
@@ -588,7 +589,7 @@
                 ch2_desc: 'Standard DPO minimizes a forward-KL objective that spreads probability mass across multiple modes (mean-seeking), encouraging hedged or generic outputs (such as over-predicting "maybe" in medical QA) instead of concentrating on the sharpest, well-reasoned mode.',
                 sol_title: 'The GraphMPA Framework',
                 sol_sub: 'A unified two-stage architecture combining similarity-driven hierarchical graph summarization with reverse-KL mode-seeking alignment.',
-                fig_caption: 'Overview of GraphMPA: (Left) Summarization-based hierarchical document graph; (Right) Progressive-context preference synthesis and Mode-Seeking Preference Alignment.',
+                fig_caption: 'Interactive 3-Act Animation (PubMedQA): Click any act tab, scrub the timeline, or hover nodes to trace Indexing → Cross-Layer QA → MSPA Reverse-KL Training.',
                 p1_tag: 'Part 1 · Section 3.1',
                 p1_title: 'Summarization-Based Hierarchical Graph',
                 btn_prev: 'Previous',
@@ -677,7 +678,7 @@
                 ch2_desc: '传统 DPO 优化前向 KL 散度，倾向于把概率质量分散覆盖所有模式，导致模型在复杂问答中趋于保守、含糊（例如医学问答中过度回答 maybe），无法锁定最优推理模式。',
                 sol_title: 'GraphMPA 整体框架',
                 sol_sub: '两阶段协同设计：用「社区摘要层次图」建模多粒度全局知识，用「逆 KL 寻峰对齐」引导高质量逻辑推理。',
-                fig_caption: 'GraphMPA 框架总览：（左）基于相似度与社区摘要的层次文档图构建；（右）渐进式上下文偏好数据构造与寻峰偏好对齐。',
+                fig_caption: 'PubMedQA 三幕动态交互演示：点击上方三幕标签、拖动进度条或悬停节点，完整追踪「文档建索引 → 跨层检索回答 → MSPA 逆 KL 训练」全流程。',
                 p1_tag: '第一部分 · 论文 3.1 节',
                 p1_title: '基于社区摘要的层次文档图',
                 btn_prev: '上一步',
@@ -802,7 +803,7 @@
         let currentLang = 'en';
         let currentAblMode = 'colab';
         let currentGraphStep = 1;
-        let klChart, mainChart, ablationChart, preferenceChart, layersChart, topKChart;
+        let klChart, mainChart, ablationChart, preferenceChart, layersChart, topKChart, stagePlayer;
 
         const baseChartOptions = {
             responsive: true,
@@ -1051,6 +1052,7 @@
             createLayersImpactChart();
             createTopKImpactChart();
             createParallelCoordsChart();
+            if (stagePlayer) stagePlayer.setLang(currentLang);
         }
 
         function updateGraphVisualizer() {
@@ -1121,6 +1123,12 @@
             // Detect initial language: ?lang=zh > localStorage > default 'en'
             const params = new URLSearchParams(window.location.search);
             const initialLang = params.get('lang') || localStorage.getItem('graphmpa_lang') || 'en';
+            if (window.GraphMPAStage) {
+                stagePlayer = window.GraphMPAStage.mount(
+                    document.getElementById('graphmpa-animated-stage'),
+                    { lang: initialLang, autoplay: true, showControls: true, loop: true }
+                );
+            }
             createMainResultsChart();
             updateGraphVisualizer();
             setLanguage(initialLang);
