@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="img/social_preview.png" alt="GraphMPA Banner" width="100%" />
+
 # GraphMPA
 
 ### A Comprehensive Graph Framework for Question Answering with Mode-Seeking Preference Alignment
@@ -14,7 +16,7 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f?style=flat-square)](LICENSE)
 
-[**Highlights**](#-why-graphmpa) · [**Results**](#-experimental-results) · [**Quickstart**](#-1-minute-quickstart) · [**Reproduction Recipe**](REPRODUCE.md) · [**Citation**](#-citation)
+[**Highlights**](#-why-graphmpa) · [**Results**](#-experimental-results) · [**Quickstart**](#-1-minute-quickstart) · [**Interactive Demo**](#-interactive-web-demo-gradio--huggingface-spaces) · [**Reproduction Recipe**](REPRODUCE.md) · [**Citation**](#-citation)
 
 </div>
 
@@ -185,6 +187,20 @@ print(answer)
 
 ---
 
+## Interactive Web Demo (Gradio / HuggingFace Spaces)
+
+Explore Leiden community clustering visually and compare **GraphMPA (cross-layer)** vs **Basic RAG (Layer 0 only)** side-by-side in your browser:
+
+```bash
+pip install -e ".[demo]"
+python app.py
+```
+
+- Works immediately on CPU with **Instant Demo** mode (no GPU or API key required), or switch to **OpenAI-Compatible API** / **Local HuggingFace** inside the UI.
+- Ready to deploy directly as a **HuggingFace Space** (Gradio SDK pointing to `app.py`).
+
+---
+
 ## Reproduction & MSPA Training
 
 - **Full Reproduction Recipe (CPU / Free Colab T4 / 24 GB+ GPU):** **[REPRODUCE.md](REPRODUCE.md)**
@@ -258,6 +274,10 @@ GraphMPA/
 │   ├── preference.py           # Progressive-context D_pref builder & reverse-KL MS loss
 │   ├── text_splitter.py        # English token splitter & ChineseRecursiveTextSplitter
 │   └── utils.py                # Device detection (NPU/CUDA/MPS/CPU) & serialization
+├── app.py                      # Interactive Gradio + Plotly web demo (HF Spaces ready)
+├── img/
+│   ├── graphmpa.png            # Framework architecture diagram
+│   └── social_preview.png      # 1280x640 GitHub Social Preview banner
 ├── REPRODUCE.md                # Full reproduction recipe (CPU / Colab T4 / 24GB+ GPU)
 ├── recipes/
 │   └── reproduce_pubmedqa.sh   # One-command Table 3 PubMedQA reproduction script

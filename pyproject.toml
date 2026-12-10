@@ -50,6 +50,10 @@ eval = [
     "datasets>=2.20",
     "rouge-score>=0.1.2",
 ]
+demo = [
+    "gradio>=4.40",
+    "plotly>=5.20",
+]
 mistral = [
     "mistral-common>=1.3",
     "mistral-inference>=1.3",
@@ -59,7 +63,7 @@ dev = [
     "rich>=13.0",
 ]
 all = [
-    "GraphMPA[hf,openai,train,eval,dev]",
+    "GraphMPA[hf,openai,train,eval,demo,dev]",
 ]
 
 [project.urls]
