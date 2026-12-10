@@ -76,6 +76,7 @@ MODEL_PATH: dict[str, str] = {
     "llama_1b": _model_id("meta-llama/Llama-3.2-1B-Instruct", "Llama-3.2-1B-Instruct"),
     "llama_3b": _model_id("meta-llama/Llama-3.2-3B-Instruct", "Llama-3.2-3B-Instruct"),
     "phi_3b": _model_id("microsoft/Phi-3.5-mini-instruct", "Phi-3.5-mini-instruct"),
+    "qwen3_4b": _model_id("Qwen/Qwen3-4B-Instruct-2507", "Qwen3-4B-Instruct-2507"),
     "qwen_7b": _model_id("Qwen/Qwen2.5-7B-Instruct", "Qwen2.5-7B-Instruct"),
     "llama_8b": _model_id("meta-llama/Llama-3.1-8B-Instruct", "Meta-Llama-3.1-8B-Instruct"),
     "1b": _model_id("meta-llama/Llama-3.2-1B-Instruct", "Llama-3.2-1B-Instruct"),

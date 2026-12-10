@@ -204,3 +204,30 @@ def test_quickstart_mock_cli():
         check=True,
     )
     assert "=== Answer ===" in proc.stdout
+
+
+def test_run_eval_mock_cli(tmp_path):
+    out_dir = tmp_path / "eval_mock"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "scripts/run_eval.py",
+            "--dataset",
+            "pubmedqa",
+            "--mode",
+            "graphmpa",
+            "--backend",
+            "mock",
+            "--threshold",
+            "0.1",
+            "--output_dir",
+            str(out_dir),
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "=== Evaluation Summary ===" in proc.stdout
+    metrics = json.loads((out_dir / "metrics.json").read_text(encoding="utf-8"))
+    assert metrics["num_samples"] == 3
+    assert (out_dir / "predictions.jsonl").exists()

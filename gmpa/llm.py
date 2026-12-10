@@ -13,6 +13,19 @@ class BaseLLM(ABC):
     def answer_question(self, question: str, max_new_tokens: int = 256) -> str:
         pass
 
+    def answer_questions_batch(
+        self,
+        contexts: list[str],
+        max_new_tokens: int = 256,
+        batch_size: int = 8,
+        system_prompt: Optional[str] = None,
+    ) -> list[str]:
+        """Default sequential fallback; subclasses may override with batched generation."""
+        return [
+            self.answer_question(ctx, max_new_tokens=max_new_tokens)
+            for ctx in contexts
+        ]
+
     @abstractmethod
     def reload_model(self):
         pass
@@ -135,10 +148,15 @@ class HF_LLM(BaseLLM):
             return f"{system_prompt}\n\n{user_content}"
         return user_content
 
-    def _generate(self, prompt: str, max_new_tokens: int) -> str:
+    def _generate(self, prompt: str, max_new_tokens: int, max_input_tokens: int = 6144) -> str:
         import torch
 
-        inputs = self.tokenizer(prompt, return_tensors="pt").to(self.model.device)
+        inputs = self.tokenizer(
+            prompt,
+            return_tensors="pt",
+            truncation=True,
+            max_length=max_input_tokens,
+        ).to(self.model.device)
         pad_token_id = (
             self.tokenizer.pad_token_id
             if self.tokenizer.pad_token_id is not None
@@ -171,6 +189,59 @@ class HF_LLM(BaseLLM):
         if verbose:
             logger.info(f"prompt: {prompt}")
         return self._generate(prompt, max_new_tokens)
+
+    def answer_questions_batch(
+        self,
+        contexts: list[str],
+        max_new_tokens: int = 256,
+        batch_size: int = 8,
+        system_prompt: Optional[str] = None,
+    ) -> list[str]:
+        """Batched left-padded greedy generation for faster benchmark evaluation."""
+        import torch
+
+        if not contexts:
+            return []
+
+        orig_padding_side = getattr(self.tokenizer, "padding_side", "right")
+        if self.tokenizer.pad_token_id is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+        self.tokenizer.padding_side = "left"
+
+        outputs: list[str] = []
+        try:
+            for start in range(0, len(contexts), batch_size):
+                batch_prompts = [
+                    self._format_chat(ctx, system_prompt=system_prompt)
+                    for ctx in contexts[start : start + batch_size]
+                ]
+                inputs = self.tokenizer(
+                    batch_prompts,
+                    return_tensors="pt",
+                    padding=True,
+                    truncation=True,
+                    max_length=4096,
+                ).to(self.model.device)
+                input_len = inputs["input_ids"].shape[1]
+                with torch.no_grad():
+                    gen = self.model.generate(
+                        **inputs,
+                        max_new_tokens=max_new_tokens,
+                        pad_token_id=self.tokenizer.pad_token_id,
+                        do_sample=False,
+                        temperature=None,
+                        top_k=None,
+                        top_p=None,
+                    )
+                for row in gen:
+                    outputs.append(
+                        self.tokenizer.decode(
+                            row[input_len:], skip_special_tokens=True
+                        ).strip()
+                    )
+        finally:
+            self.tokenizer.padding_side = orig_padding_side
+        return outputs
 
     def summarize(
         self,

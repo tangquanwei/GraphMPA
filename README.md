@@ -114,6 +114,31 @@ print(answer)
 
 ---
 
+## Benchmark Inference & Evaluation
+
+Run end-to-end inference and evaluation on **PubMedQA** (`qiaojin/PubMedQA`, auto-downloaded from HuggingFace Hub) with automatic graph caching, batched generation, and batch-level checkpoint resume:
+
+```bash
+# Recommended lightweight 4B model (fits comfortably on free Colab T4 15GB)
+python scripts/run_eval.py \
+  --dataset pubmedqa \
+  --mode graphmpa \
+  --llm_model Qwen/Qwen3-4B-Instruct-2507 \
+  --embed_model BAAI/bge-m3 \
+  --load_in_4bit \
+  --num_layers 2 \
+  --top_k 5 \
+  --threshold 0.5 \
+  --batch_size 8 \
+  --output_dir output/eval_pubmedqa_qwen3_4b
+```
+
+- Switch `--mode` between `basic_llm`, `basic_rag` (1 layer), and `graphmpa` (2 layers) to reproduce Table 1 / Table 3 comparisons.
+- Pass `--adapter_path output/mspa-lora` to evaluate an MSPA-aligned LoRA checkpoint.
+- Verified on Colab T4 (unaligned `Qwen/Qwen3-4B-Instruct-2507` 4-bit + `BAAI/bge-m3`, 500 PubMedQA test QAs, 1,652 passages, 2-layer Leiden graph): **62.80% accuracy** (314/500, 0 parse failures; 4 min graph build + 12 min batched inference).
+
+---
+
 ## Reproducing Mode-Seeking Preference Alignment (MSPA)
 
 ### One-Click Google Colab (Free T4 GPU)
@@ -232,6 +257,7 @@ GraphMPA/
 │   ├── text_splitter.py   # English token splitter & ChineseRecursiveTextSplitter
 │   └── utils.py           # Device detection (NPU/CUDA/MPS/CPU) & serialization helpers
 ├── scripts/
+│   ├── run_eval.py        # Benchmark inference & evaluation (PubMedQA: basic_llm / basic_rag / graphmpa)
 │   └── train_mspa.py      # CLI training script for MSPA (exo_pair) and DPO ablation
 ├── notebooks/
 │   └── train_mspa_colab.ipynb  # End-to-end Google Colab T4 reproduction notebook
