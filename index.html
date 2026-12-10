@@ -1,252 +1,414 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GraphMPA: A Comprehensive Graph Framework for QA</title>
-    <!-- Chosen Palette: Warm Neutrals with Blue/Teal accents -->
-    <!-- Application Structure Plan: The SPA is designed with a narrative, top-down flow to guide the user from the high-level problem to the specific solution and its results. The structure is thematic, not a mirror of the paper's layout, to enhance understanding.
-    1.  **Hero/Intro:** Grabs attention with the core problem and the paper's proposed solution, GraphMPA.
-    2.  **The Challenge:** Briefly explains the limitations of existing RAG models (global understanding, preference alignment) to set the context.
-    3.  **The Solution: GraphMPA:** This is the main interactive section, broken into two visual, step-by-step walkthroughs:
-        - **Part 1: Hierarchical Graph Construction:** An interactive diagram lets users click through the stages of building the graph, from text chunking to community summarization. This makes the complex process tangible.
-        - **Part 2: Mode-Seeking Preference Alignment (MSPA):** A visual comparison between the standard DPO (mean-seeking) and the paper's MS (mode-seeking) approach, clarifying the key innovation.
-    4.  **Performance Dashboard:** An interactive dashboard to explore the experimental results. Users can filter a main bar chart by dataset to compare GraphMPA against baselines. Additional charts show the impact of different parameters (layers, top-k), and the results of the ablation study. This transforms static tables into a dynamic exploration tool.
-    5.  **Case Study Explorer:** A "wow-factor" visualization using a parallel coordinates plot to show a real example of community detection from the paper, making the abstract concept of clustering concrete.
-    6.  **Conclusion & Authors:** Summarizes the key takeaways and provides (mock) links to the paper and authors.
-    This structure was chosen to create a learning journey, making the dense academic content accessible and engaging for a broader audience. -->
-    <!-- Visualization & Content Choices:
-    - **Hero Stats (Problem/Solution):** Goal: Inform -> Viz: Large numbers with text -> Interaction: None -> Justification: Quickly communicate the core value proposition. -> Library/Method: HTML/Tailwind.
-    - **Methodology Walkthroughs (Graph & MSPA):** Goal: Organize/Explain -> Viz: Step-by-step diagrams with highlighted active steps -> Interaction: "Next/Previous" buttons to cycle through stages -> Justification: Breaks down a complex process into digestible chunks, promoting understanding over passive reading. -> Library/Method: HTML/CSS/JS.
-    - **Main Results Chart (Table 1):** Goal: Compare -> Viz: Interactive Bar Chart -> Interaction: Dropdown filter for datasets -> Justification: Allows users to focus on specific results and easily compare the performance of multiple models. -> Library/Method: Chart.js.
-    - **Parameter Impact Charts (Figs 4, 5):** Goal: Show Change -> Viz: Line Charts -> Interaction: Hover tooltips -> Justification: Clearly illustrates how performance is affected by changes in hyperparameters. -> Library/Method: Chart.js.
-    - **Ablation Study (Table 3):** Goal: Compare -> Viz: Horizontal Bar Chart -> Interaction: Hover tooltips -> Justification: Visually demonstrates the importance of each component of the GraphMPA model by showing the performance drop when it's removed. -> Library/Method: Chart.js.
-    - **MS vs. DPO Log Prob (Fig 6):** Goal: Compare Distributions -> Viz: Box Plot -> Interaction: Hover tooltips -> Justification: A statistically appropriate way to show the distribution and median of log probabilities, effectively visualizing why MS is "mode-seeking". -> Library/Method: Chart.js.
-    - **Case Study (Fig 7):** Goal: Show Relationships -> Viz: Parallel Coordinates Plot -> Interaction: Hovering over lines to see connections -> Justification: Provides an impactful and intuitive visualization of the high-dimensional clustering process, acting as a key "Aha!" moment. -> Library/Method: Plotly.js. -->
-    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <title>GraphMPA — ACL 2025 Findings</title>
+    <meta name="description" content="GraphMPA: A Comprehensive Graph Framework for Question Answering with Mode-Seeking Preference Alignment (ACL 2025 Findings)">
+    <meta property="og:title" content="GraphMPA — ACL 2025 Findings">
+    <meta property="og:description" content="Entity-Free Hierarchical Graph RAG with Mode-Seeking Preference Alignment.">
+    <meta property="og:image" content="https://tangquanwei.github.io/GraphMPA/img/social_preview.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-box-and-violin-plot@4.2.0/build/Chart.BoxPlot.min.js"></script>
     <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap');
+        :root {
+            --bg-paper: #f8f6f2;
+            --ink-900: #0f172a;
+            --ink-600: #475569;
+            --teal-600: #0d9488;
+            --teal-700: #0f766e;
+            --amber-500: #f59e0b;
+        }
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-paper);
+            color: var(--ink-900);
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+            line-height: 1.7;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+            letter-spacing: -0.02em;
+        }
+        code, pre, .font-mono {
+            font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .hero-bg {
             background-color: #f8f6f2;
-            color: #1f2937;
+            background-image:
+                radial-gradient(at 88% 18%, rgba(13, 148, 136, 0.12) 0px, transparent 48%),
+                radial-gradient(at 12% 85%, rgba(245, 158, 11, 0.08) 0px, transparent 42%),
+                radial-gradient(rgba(15, 23, 42, 0.07) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 24px 24px;
         }
         .section-title {
-            font-size: 2.25rem;
+            font-size: clamp(1.85rem, 3.2vw, 2.5rem);
             font-weight: 800;
             line-height: 1.2;
             text-align: center;
+            color: var(--ink-900);
         }
         .section-subtitle {
-            font-size: 1.125rem;
+            font-size: 1.075rem;
             text-align: center;
-            color: #4b5563;
-            max-width: 60ch;
-            margin: 1rem auto 0;
-        }
-        .nav-link {
-            transition: color 0.3s;
-        }
-        .nav-link:hover, .nav-link.active {
-            color: #0d9488;
+            color: var(--ink-600);
+            max-width: 66ch;
+            margin: 0.9rem auto 0;
         }
         .card {
-            background-color: white;
-            border-radius: 0.75rem;
-            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
-            transition: transform 0.3s, box-shadow 0.3s;
+            background-color: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(226, 232, 240, 0.85);
+            border-radius: 1rem;
+            box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.08), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
         }
         .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
+            transform: translateY(-2px);
+            border-color: rgba(13, 148, 136, 0.35);
+            box-shadow: 0 18px 34px -16px rgba(15, 23, 42, 0.12);
+        }
+        .nav-link {
+            position: relative;
+            transition: color 0.2s ease;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--teal-600);
+        }
+        .nav-link.active::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -6px;
+            height: 2px;
+            border-radius: 999px;
+            background: var(--teal-600);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.7rem 1.35rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            font-size: 0.9375rem;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0d9488, #0f766e);
+            color: white;
+            box-shadow: 0 6px 16px -6px rgba(13, 148, 136, 0.55);
+        }
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px -6px rgba(13, 148, 136, 0.65);
+        }
+        .btn-dark {
+            background-color: #0f172a;
+            color: white;
+        }
+        .btn-dark:hover {
+            background-color: #1e293b;
+            transform: translateY(-1px);
+        }
+        .btn-outline {
+            background-color: white;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+        }
+        .btn-outline:hover {
+            border-color: #0d9488;
+            color: #0f766e;
+            background-color: #f0fdfa;
+        }
+        .lang-switch {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 9999px;
+            background: #e2e8f0;
+            border: 1px solid #cbd5e1;
+        }
+        .lang-btn {
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: #475569;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .lang-btn.active {
+            background: #ffffff;
+            color: #0f172a;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+        }
+        .step-item {
+            transition: all 0.3s ease;
+            opacity: 0.62;
+            border: 1.5px solid #e2e8f0;
+            background: #f8fafc;
+            cursor: pointer;
+        }
+        .step-item:hover {
+            opacity: 0.88;
+        }
+        .step-item.active {
+            opacity: 1;
+            background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 100%);
+            border-color: #0d9488;
+            box-shadow: 0 10px 24px -14px rgba(13, 148, 136, 0.45);
         }
         .chart-container {
             position: relative;
             width: 100%;
-            max-width: 800px;
-            margin-left: auto;
-            margin-right: auto;
-            height: 350px;
-            max-height: 50vh;
+            max-width: 860px;
+            margin: 0 auto;
+            height: 360px;
         }
         @media (min-width: 768px) {
-            .chart-container {
-                height: 450px;
-            }
+            .chart-container { height: 420px; }
         }
-        .btn {
-            padding: 0.75rem 1.5rem;
+        .chart-sm {
+            height: 300px !important;
+        }
+        .pill-tab {
+            padding: 0.4rem 0.9rem;
             border-radius: 9999px;
-            font-weight: 500;
-            transition: all 0.3s;
+            font-size: 0.82rem;
+            font-weight: 600;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #475569;
+            transition: all 0.2s;
+            cursor: pointer;
         }
-        .btn-primary {
-            background-color: #0d9488;
-            color: white;
-        }
-        .btn-primary:hover {
-            background-color: #0f766e;
-        }
-        .btn-secondary {
-            background-color: #e5e7eb;
-            color: #374151;
-        }
-        .btn-secondary:hover {
-            background-color: #d1d5db;
-        }
-        .step-item {
-            transition: all 0.4s ease-in-out;
-            opacity: 0.5;
-            transform: scale(0.95);
-        }
-        .step-item.active {
-            opacity: 1;
-            transform: scale(1);
-            background-color: #f0fdfa;
+        .pill-tab.active {
+            background: #0d9488;
             border-color: #0d9488;
-        }
-        .section-nav-button {
-            background-color: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(5px);
-            border: 1px solid #e5e7eb;
+            color: #fff;
         }
     </style>
 </head>
-<body class="antialiased">
+<body>
 
-    <!-- Header & Navigation -->
-    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
-        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
-            <a href="#" class="text-xl font-bold text-gray-800">GraphMPA: A Comprehensive Graph Framework for QA</a>
-            <div class="hidden md:flex space-x-8">
-                <a href="#challenge" class="nav-link text-gray-600 font-medium">The Challenge</a>
-                <a href="#solution" class="nav-link text-gray-600 font-medium">How It Works</a>
-                <a href="#results" class="nav-link text-gray-600 font-medium">Results</a>
-                <a href="#casestudy" class="nav-link text-gray-600 font-medium">Case Study</a>
+    <!-- Sticky Header -->
+    <header class="bg-white/85 backdrop-blur-xl sticky top-0 z-50 border-b border-slate-200/80">
+        <nav class="container max-w-6xl mx-auto px-5 py-3.5 flex justify-between items-center gap-4">
+            <a href="#" class="flex items-center gap-2.5 group">
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white font-display font-extrabold text-sm shadow-sm">G</span>
+                <span class="font-display font-extrabold text-lg text-slate-900 tracking-tight">GraphMPA</span>
+                <span class="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">ACL 2025</span>
+            </a>
+
+            <div class="hidden md:flex items-center space-x-7 text-sm font-medium text-slate-600">
+                <a href="#challenge" class="nav-link" data-i18n="nav_challenge">Challenge</a>
+                <a href="#solution" class="nav-link" data-i18n="nav_method">Method</a>
+                <a href="#results" class="nav-link" data-i18n="nav_results">Results</a>
+                <a href="#casestudy" class="nav-link" data-i18n="nav_case">Case Study</a>
+                <a href="#citation" class="nav-link" data-i18n="nav_cite">BibTeX</a>
             </div>
-            <a href="https://arxiv.org/abs/2506.17951" target="_blank" class="hidden md:inline-block btn btn-primary">Read the Paper</a>
+
+            <div class="flex items-center gap-3">
+                <div class="lang-switch" role="group" aria-label="Language switch">
+                    <button id="lang-en" class="lang-btn active" type="button">EN</button>
+                    <button id="lang-zh" class="lang-btn" type="button">中文</button>
+                </div>
+                <a href="https://github.com/tangquanwei/GraphMPA" target="_blank" rel="noopener" class="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold px-3.5 py-1.5 rounded-full bg-slate-900 text-white hover:bg-slate-800 transition">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+                    <span>GitHub</span>
+                </a>
+            </div>
         </nav>
     </header>
 
     <main>
         <!-- Hero Section -->
-        <section id="hero" class="py-20 md:py-32">
-            <div class="container mx-auto px-6 text-center">
-                <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 leading-tight">
-                    Beyond Simple Retrieval.
-                    <br>
-                    <span class="text-teal-600">A New Framework for Deeper Understanding.</span>
+        <section id="hero" class="hero-bg py-16 md:py-24 border-b border-slate-200/70">
+            <div class="container max-w-5xl mx-auto px-5 text-center">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-600/10 border border-teal-600/25 text-teal-800 text-xs sm:text-sm font-semibold mb-6">
+                    <span class="h-2 w-2 rounded-full bg-teal-600"></span>
+                    <span data-i18n="hero_badge">Findings of ACL 2025 · Vienna, Austria</span>
+                </div>
+
+                <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 leading-[1.12] tracking-tight">
+                    <span data-i18n="hero_title_1">Beyond Flat Retrieval.</span><br>
+                    <span class="bg-gradient-to-r from-teal-700 via-teal-600 to-cyan-600 bg-clip-text text-transparent" data-i18n="hero_title_2">Hierarchical Graph RAG with Mode-Seeking Alignment</span>
                 </h1>
-                <p class="mt-6 text-lg md:text-xl text-gray-600 max-w-3xl mx-auto">
-                     GraphMPA, a novel framework that enhances AI Question Answering by building comprehensive knowledge graphs and aligning with human preferences in a smarter way.
+
+                <p class="mt-6 text-base sm:text-lg md:text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed" data-i18n="hero_desc">
+                    GraphMPA builds an entity-free hierarchical document graph with Leiden community summaries for global comprehension, then aligns small open LLMs (4B–8B) with reverse-KL Mode-Seeking Preference Optimization.
                 </p>
-                <div class="mt-10 flex justify-center gap-4">
-                    <a href="#solution" class="btn btn-primary">Explore the Method</a>
-                    <a href="#results" class="btn btn-secondary">See the Results</a>
+
+                <p class="mt-4 text-sm text-slate-500">
+                    Quanwei Tang<sup>1</sup>, Sophia Yat Mei Lee<sup>2</sup>, Junshuang Wu<sup>3</sup>, Dong Zhang<sup>1*</sup>, Shoushan Li<sup>1</sup>, Erik Cambria<sup>4</sup>, Guodong Zhou<sup>1</sup>
+                </p>
+                <p class="mt-1 text-xs text-slate-400" data-i18n="hero_affil">
+                    <sup>1</sup>Soochow University · <sup>2</sup>The Hong Kong Polytechnic University · <sup>3</sup>BJICC · <sup>4</sup>Nanyang Technological University
+                </p>
+
+                <!-- Action Buttons -->
+                <div class="mt-9 flex flex-wrap justify-center gap-3">
+                    <a href="https://aclanthology.org/2025.findings-acl.1108/" target="_blank" rel="noopener" class="btn btn-primary">
+                        <span data-i18n="btn_paper">ACL 2025 Paper</span>
+                    </a>
+                    <a href="https://arxiv.org/abs/2506.17951" target="_blank" rel="noopener" class="btn btn-outline">
+                        <span>arXiv:2506.17951</span>
+                    </a>
+                    <a href="https://github.com/tangquanwei/GraphMPA" target="_blank" rel="noopener" class="btn btn-dark">
+                        <span data-i18n="btn_code">Code &amp; Recipe</span>
+                    </a>
+                    <a href="https://colab.research.google.com/github/tangquanwei/GraphMPA/blob/main/notebooks/train_mspa_colab.ipynb" target="_blank" rel="noopener" class="btn btn-outline">
+                        <span data-i18n="btn_colab">Colab T4 Notebook</span>
+                    </a>
+                </div>
+
+                <!-- Highlight Stats Strip -->
+                <div class="mt-12 grid grid-cols-2 md:grid-cols-4 gap-3.5 max-w-4xl mx-auto text-left">
+                    <div class="card p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-teal-700" data-i18n="stat1_k">Entity-Free Graph</p>
+                        <p class="mt-1 text-lg font-extrabold text-slate-900" data-i18n="stat1_v">Zero GPT-4 Extraction</p>
+                        <p class="mt-0.5 text-xs text-slate-500" data-i18n="stat1_s">Dense cosine similarity + Leiden</p>
+                    </div>
+                    <div class="card p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-teal-700" data-i18n="stat2_k">Preference Alignment</p>
+                        <p class="mt-1 text-lg font-extrabold text-slate-900" data-i18n="stat2_v">Reverse-KL (MSPA)</p>
+                        <p class="mt-0.5 text-xs text-slate-500" data-i18n="stat2_s">Mode-seeking over mean-seeking DPO</p>
+                    </div>
+                    <div class="card p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-teal-700" data-i18n="stat3_k">Evaluation</p>
+                        <p class="mt-1 text-lg font-extrabold text-slate-900" data-i18n="stat3_v">6 QA Benchmarks</p>
+                        <p class="mt-0.5 text-xs text-slate-500" data-i18n="stat3_s">Generative, Long-Doc &amp; Medical</p>
+                    </div>
+                    <div class="card p-4">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-amber-600" data-i18n="stat4_k">Reproducibility</p>
+                        <p class="mt-1 text-lg font-extrabold text-slate-900" data-i18n="stat4_v">Free Colab T4 Ready</p>
+                        <p class="mt-0.5 text-xs text-slate-500" data-i18n="stat4_s">Full 5-row ablation verified on 4B</p>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <!-- The Challenge Section -->
-        <section id="challenge" class="py-16 bg-white">
-            <div class="container mx-auto px-6">
-                <h2 class="section-title">The Challenge with Modern Q&A Models</h2>
-                <p class="section-subtitle">
-                    Retrieval-Augmented Generation (RAG) models are powerful, but face two critical hurdles that limit their effectiveness and reliability.
+        <!-- Challenge Section -->
+        <section id="challenge" class="py-16 md:py-20 bg-white">
+            <div class="container max-w-6xl mx-auto px-5">
+                <h2 class="section-title" data-i18n="ch_title">Two Core Bottlenecks in Modern RAG</h2>
+                <p class="section-subtitle" data-i18n="ch_sub">
+                    Existing retrieval-augmented QA pipelines struggle at both the input representation level and the output preference alignment level.
                 </p>
-                <div class="mt-12 grid md:grid-cols-2 gap-8">
-                    <div class="card p-8">
-                        <div class="flex items-center justify-center h-16 w-16 rounded-full bg-teal-50 text-teal-600 text-3xl mb-4">
-                            <span>🧩</span>
+
+                <div class="mt-12 grid md:grid-cols-2 gap-6">
+                    <div class="card p-7 md:p-8">
+                        <div class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-50 text-teal-700 border border-teal-100 mb-5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 11 15.5M15.5 7.5 13 15.5M9 6h6"/></svg>
                         </div>
-                        <h3 class="text-xl font-bold mb-2">Fragmented Knowledge</h3>
-                        <p class="text-gray-600">
-                            Standard RAG treats external documents as a simple list. This prevents a deep, holistic understanding of the relationships between different pieces of information, leading to answers that miss the bigger picture or misinterpret context. It's like reading pages of a book out of order.
+                        <h3 class="text-xl font-bold text-slate-900 mb-2.5" data-i18n="ch1_title">1. Fragmented External Knowledge</h3>
+                        <p class="text-slate-600 text-[15px] leading-relaxed" data-i18n="ch1_desc">
+                            Flat RAG treats external chunks as an isolated list, losing cross-passage coreference and global synthesis. Entity-based GraphRAG methods depend heavily on expensive LLMs (e.g. GPT-4) to extract triples and drop sentences without explicit entities.
                         </p>
                     </div>
-                    <div class="card p-8">
-                         <div class="flex items-center justify-center h-16 w-16 rounded-full bg-orange-50 text-orange-600 text-3xl mb-4">
-                            <span>🤔</span>
+
+                    <div class="card p-7 md:p-8">
+                        <div class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-100 mb-5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 19c3 0 4-9 6.5-9s3 5 5.5 5 3-11 6-11"/></svg>
                         </div>
-                        <h3 class="text-xl font-bold mb-2">Misaligned Preferences</h3>
-                        <p class="text-gray-600">
-                            Aligning AI responses with complex human values is difficult. Common methods like Direct Preference Optimization (DPO) often produce "average" or safe responses (mean-seeking), failing to capture the specific, nuanced, and high-quality answers humans truly prefer (mode-seeking).
+                        <h3 class="text-xl font-bold text-slate-900 mb-2.5" data-i18n="ch2_title">2. Mean-Seeking Preference Collapse</h3>
+                        <p class="text-slate-600 text-[15px] leading-relaxed" data-i18n="ch2_desc">
+                            Standard DPO minimizes a forward-KL objective that spreads probability mass across multiple modes (mean-seeking), encouraging hedged or generic outputs (such as over-predicting "maybe" in medical QA) instead of concentrating on the sharpest, well-reasoned mode.
                         </p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- The Solution Section -->
-        <section id="solution" class="py-20">
-            <div class="container mx-auto px-6">
-                <h2 class="section-title">The GraphMPA Solution</h2>
-                <p class="section-subtitle">
-                    GraphMPA addresses these challenges with a two-part strategy: building a structured knowledge graph and using a more intelligent method for preference alignment.
+        <!-- Solution / Methodology Section -->
+        <section id="solution" class="py-16 md:py-20">
+            <div class="container max-w-6xl mx-auto px-5">
+                <h2 class="section-title" data-i18n="sol_title">The GraphMPA Framework</h2>
+                <p class="section-subtitle" data-i18n="sol_sub">
+                    A unified two-stage architecture combining similarity-driven hierarchical graph summarization with reverse-KL mode-seeking alignment.
                 </p>
-                
-                <!-- Part 1: Hierarchical Graph -->
-                <div class="mt-16 card p-8 md:p-12">
-                    <h3 class="text-2xl md:text-3xl font-bold text-center mb-2">Part 1: Building a Hierarchical Knowledge Graph</h3>
-                    <p class="text-center text-gray-600 mb-10">Instead of a flat list, GraphMPA organizes information like a human mind—by finding connections and summarizing concepts.</p>
-                    <div id="graph-construction-visualizer" class="relative">
-                        <div class="grid md:grid-cols-4 gap-6 items-start">
-                            <!-- Step 1 -->
-                            <div id="graph-step-1" class="step-item active border-2 border-transparent p-4 rounded-lg">
-                                <p class="font-bold text-teal-700">1. Split & Embed</p>
-                                <p class="text-sm text-gray-600 mt-1">Large documents are broken into smaller, manageable chunks. Each chunk is converted into a numerical vector (embedding).</p>
-                                <div class="text-3xl mt-4 text-center">📜 ➔ 📄📄📄</div>
-                            </div>
-                            <!-- Step 2 -->
-                            <div id="graph-step-2" class="step-item border-2 border-transparent p-4 rounded-lg">
-                                <p class="font-bold text-teal-700">2. Build Graph Layer</p>
-                                <p class="text-sm text-gray-600 mt-1">A graph is built where documents are nodes and edges connect similar documents, based on their embeddings.</p>
-                                <div class="text-3xl mt-4 text-center">🕸️</div>
-                            </div>
-                            <!-- Step 3 -->
-                            <div id="graph-step-3" class="step-item border-2 border-transparent p-4 rounded-lg">
-                                <p class="font-bold text-teal-700">3. Detect Communities</p>
-                                <p class="text-sm text-gray-600 mt-1">The Leiden algorithm identifies tightly connected clusters of nodes (communities), grouping related ideas together.</p>
-                                <div class="text-3xl mt-4 text-center">🔵🟠🟢</div>
-                            </div>
-                            <!-- Step 4 -->
-                            <div id="graph-step-4" class="step-item border-2 border-transparent p-4 rounded-lg">
-                                <p class="font-bold text-teal-700">4. Summarize & Recurse</p>
-                                <p class="text-sm text-gray-600 mt-1">Each community is summarized into a new, higher-level abstract node. This process repeats, creating a multi-layered graph from concrete details to broad concepts.</p>
-                                <div class="text-3xl mt-4 text-center">📑➡️📝</div>
-                            </div>
+
+                <!-- Architecture Figure -->
+                <div class="mt-10 card p-4 md:p-6">
+                    <img src="img/graphmpa.png" alt="GraphMPA Architecture" class="w-full rounded-lg border border-slate-100" />
+                    <p class="text-center text-xs text-slate-500 mt-3" data-i18n="fig_caption">
+                        Overview of GraphMPA: (Left) Summarization-based hierarchical document graph; (Right) Progressive-context preference synthesis and Mode-Seeking Preference Alignment.
+                    </p>
+                </div>
+
+                <!-- Part 1: Interactive Hierarchical Graph Walkthrough -->
+                <div class="mt-8 card p-6 md:p-10">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-teal-700" data-i18n="p1_tag">Part 1 · Section 3.1</span>
+                            <h3 class="text-2xl font-extrabold text-slate-900 mt-1" data-i18n="p1_title">Summarization-Based Hierarchical Graph</h3>
                         </div>
-                        <div class="mt-8 flex justify-center space-x-4">
-                            <button id="prev-graph-step" class="btn btn-secondary" disabled>Previous</button>
-                            <button id="next-graph-step" class="btn btn-secondary">Next</button>
+                        <div class="flex items-center gap-2">
+                            <button id="prev-graph-step" class="btn btn-outline py-2 px-4 text-sm" disabled data-i18n="btn_prev">Previous</button>
+                            <button id="next-graph-step" class="btn btn-primary py-2 px-4 text-sm" data-i18n="btn_next">Next</button>
+                        </div>
+                    </div>
+
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div id="graph-step-1" class="step-item active rounded-xl p-5" data-step="1">
+                            <div class="text-xs font-mono font-semibold text-teal-700 mb-2">STEP 01</div>
+                            <p class="font-bold text-slate-900" data-i18n="s1_t">Multi-Granularity Split &amp; Embed</p>
+                            <p class="text-sm text-slate-600 mt-2 leading-relaxed" data-i18n="s1_d">Segment documents into small chunks (plus optional large-chunk summaries) and encode them into normalized dense vectors using BGE-M3.</p>
+                        </div>
+                        <div id="graph-step-2" class="step-item rounded-xl p-5" data-step="2">
+                            <div class="text-xs font-mono font-semibold text-teal-700 mb-2">STEP 02</div>
+                            <p class="font-bold text-slate-900" data-i18n="s2_t">Similarity Graph Construction</p>
+                            <p class="text-sm text-slate-600 mt-2 leading-relaxed" data-i18n="s2_d">Connect top-k semantically similar nodes whose cosine similarity exceeds threshold τ = 0.5 — completely entity-free with no GPT-4 extraction.</p>
+                        </div>
+                        <div id="graph-step-3" class="step-item rounded-xl p-5" data-step="3">
+                            <div class="text-xs font-mono font-semibold text-teal-700 mb-2">STEP 03</div>
+                            <p class="font-bold text-slate-900" data-i18n="s3_t">Leiden Community Detection</p>
+                            <p class="text-sm text-slate-600 mt-2 leading-relaxed" data-i18n="s3_d">Partition the graph into tightly connected semantic communities with Leiden, grouping related evidence across distant sections.</p>
+                        </div>
+                        <div id="graph-step-4" class="step-item rounded-xl p-5" data-step="4">
+                            <div class="text-xs font-mono font-semibold text-teal-700 mb-2">STEP 04</div>
+                            <p class="font-bold text-slate-900" data-i18n="s4_t">Summarize &amp; Cross-Layer Retrieve</p>
+                            <p class="text-sm text-slate-600 mt-2 leading-relaxed" data-i18n="s4_d">Summarize each community into a Layer-1 abstract node. At query time, rank candidates across all layers jointly to balance detail and global context.</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Part 2: Mode-Seeking Preference Alignment -->
-                <div class="mt-12 card p-8 md:p-12">
-                    <h3 class="text-2xl md:text-3xl font-bold text-center mb-2">Part 2: Smarter Preference Alignment</h3>
-                    <p class="text-center text-gray-600 mb-10">GraphMPA moves beyond "good enough" answers to find what's truly preferred.</p>
-                    <div class="grid md:grid-cols-2 gap-8 items-center">
-                        <div class="border-r-0 md:border-r md:pr-8 border-gray-200">
-                             <h4 class="text-xl font-bold mb-3 text-center text-red-600">Mean-Seeking (Standard DPO)</h4>
-                             <p class="text-gray-600 mb-4 text-center">Tries to find an "average" response that satisfies all preferences moderately. This can lead to generic, uninspired, or overly cautious answers.</p>
-                             <div class="w-full h-40 bg-red-50 rounded-lg flex items-center justify-center p-4">
-                                <!-- Placeholder for a simple visual representation -->
-                                <p class="text-red-500 font-mono text-center">"Averaging all good answers"</p>
-                             </div>
+                <!-- Part 2: Mode-Seeking vs Mean-Seeking Interactive Curve -->
+                <div class="mt-8 card p-6 md:p-10">
+                    <div class="mb-6">
+                        <span class="text-xs font-bold uppercase tracking-wider text-teal-700" data-i18n="p2_tag">Part 2 · Section 3.2 &amp; Appendix B</span>
+                        <h3 class="text-2xl font-extrabold text-slate-900 mt-1" data-i18n="p2_title">Mode-Seeking Preference Alignment (MSPA)</h3>
+                        <p class="text-slate-600 mt-2 text-[15px] max-w-3xl" data-i18n="p2_desc">
+                            Instead of relying on GPT-4 annotations and forward-KL DPO, GraphMPA synthesizes progressive-context pairs (C₁ ⊂ C₂ ⊂ … ⊂ Cₖ) with reasoned chosen answers vs bare rejected answers, and minimizes reverse KL divergence (EXO / exo_pair).
+                        </p>
+                    </div>
+
+                    <div class="grid lg:grid-cols-5 gap-6 items-center">
+                        <div class="lg:col-span-3 bg-slate-50/80 border border-slate-200/80 rounded-xl p-4">
+                            <div class="chart-container chart-sm">
+                                <canvas id="klDistChart"></canvas>
+                            </div>
                         </div>
-                        <div class="mt-8 md:mt-0">
-                            <h4 class="text-xl font-bold mb-3 text-center text-teal-600">Mode-Seeking (GraphMPA's MS)</h4>
-                             <p class="text-gray-600 mb-4 text-center">Actively searches for the *most* preferred type of response—the "mode" or peak of the preference distribution. This results in higher-quality, more specific, and human-aligned answers.</p>
-                             <div class="w-full h-40 bg-teal-50 rounded-lg flex items-center justify-center p-4">
-                                <!-- Placeholder for a simple visual representation -->
-                                 <p class="text-teal-500 font-mono text-center">"Finding the best type of answer"</p>
-                             </div>
+                        <div class="lg:col-span-2 space-y-4">
+                            <div class="rounded-xl p-4 bg-rose-50/70 border border-rose-200/70">
+                                <h4 class="font-bold text-rose-800 text-sm" data-i18n="dpo_card_t">Mean-Seeking (Standard DPO · Forward KL)</h4>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed" data-i18n="dpo_card_d">
+                                    Covers all modes of the target distribution, placing probability mass in low-density valleys and producing safer, more hedged answers.
+                                </p>
+                            </div>
+                            <div class="rounded-xl p-4 bg-teal-50/80 border border-teal-200">
+                                <h4 class="font-bold text-teal-800 text-sm" data-i18n="ms_card_t">Mode-Seeking (GraphMPA MS · Reverse KL)</h4>
+                                <p class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed" data-i18n="ms_card_d">
+                                    Penalizes probability mass outside the primary mode, locking onto the sharpest, well-grounded reasoning pattern (<code>###Reason + ###Answer</code>).
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -254,432 +416,715 @@
         </section>
 
         <!-- Results Dashboard Section -->
-        <section id="results" class="py-20 bg-white">
-            <div class="container mx-auto px-6">
-                <h2 class="section-title">Performance Dashboard</h2>
-                <p class="section-subtitle">
-                    GraphMPA was tested against several state-of-the-art models across six diverse datasets. Explore the results below.
+        <section id="results" class="py-16 md:py-20 bg-white border-t border-slate-200/70">
+            <div class="container max-w-6xl mx-auto px-5">
+                <h2 class="section-title" data-i18n="res_title">Interactive Results Dashboard</h2>
+                <p class="section-subtitle" data-i18n="res_sub">
+                    Explore Table 1 results across six diverse QA datasets, hyperparameter sensitivity, and verified Colab T4 ablation benchmarks.
                 </p>
 
-                <div class="mt-12 card p-6 md:p-8">
-                    <div class="flex flex-col sm:flex-row justify-between items-center mb-6">
-                        <h3 class="text-xl font-bold mb-4 sm:mb-0">Model Comparison by Dataset</h3>
-                        <div class="flex items-center gap-2">
-                            <label for="dataset-selector" class="font-medium text-sm">Select Dataset:</label>
-                            <select id="dataset-selector" class="rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
-                                <option value="QASPER" selected>QASPER</option>
-                                <option value="QUALITY">QUALITY</option>
-                                <option value="RiddleSense">RiddleSense</option>
-                                <option value="PubMedQA">PubMedQA</option>
-                                <option value="MedQA">MedQA</option>
-                                <option value="MedMcQA">MedMcQA</option>
+                <!-- Table 1 Main Chart -->
+                <div class="mt-10 card p-6 md:p-8">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div>
+                            <h3 class="text-xl font-bold text-slate-900" data-i18n="main_chart_t">Table 1 · Model Comparison by Dataset</h3>
+                            <p class="text-xs text-slate-500 mt-0.5" data-i18n="main_chart_s">Higher is better. Metric: ROUGE-F1 for QASPER; Accuracy / MIRAGE (%) for others.</p>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <label for="dataset-selector" class="text-sm font-semibold text-slate-700" data-i18n="sel_dataset">Dataset:</label>
+                            <select id="dataset-selector" class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 shadow-sm focus:border-teal-500 focus:outline-none">
+                                <option value="QASPER" selected>QASPER (ROUGE-F1)</option>
+                                <option value="QUALITY">QuALITY (Accuracy %)</option>
+                                <option value="RiddleSense">RiddleSense (Accuracy %)</option>
+                                <option value="PubMedQA">PubMedQA (MIRAGE %)</option>
+                                <option value="MedQA">MedQA (MIRAGE %)</option>
+                                <option value="MedMcQA">MedMCQA (MIRAGE %)</option>
                             </select>
                         </div>
                     </div>
                     <div class="chart-container">
                         <canvas id="mainResultsChart"></canvas>
                     </div>
-                    <p class="text-center text-xs text-gray-500 mt-2">Higher is better. Metric shown is ROUGE-F1 for QASPER and Accuracy/MIRAGE for others.</p>
                 </div>
-                
-                <div class="mt-8 grid md:grid-cols-2 gap-8">
-                    <div class="card p-6 md:p-8">
-                         <h3 class="text-xl font-bold mb-4 text-center">Impact of Graph Layers</h3>
-                         <div class="chart-container" style="height: 300px;">
-                             <canvas id="layersImpactChart"></canvas>
-                         </div>
-                         <p class="text-center text-sm text-gray-600 mt-4">Performance generally peaks at 2-3 layers, showing the benefit of hierarchical summarization without becoming too abstract.</p>
+
+                <!-- Ablation + Preference LogProb -->
+                <div class="mt-6 grid lg:grid-cols-2 gap-6">
+                    <div class="card p-6 md:p-7">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h3 class="text-lg font-bold text-slate-900" data-i18n="abl_t">Table 3 · Ablation Study</h3>
+                            <div class="flex gap-1.5">
+                                <button id="abl-btn-colab" class="pill-tab active" type="button" data-i18n="abl_tab_colab">Colab T4 (4B)</button>
+                                <button id="abl-btn-paper" class="pill-tab" type="button" data-i18n="abl_tab_paper">Paper (8B)</button>
+                            </div>
+                        </div>
+                        <div class="chart-container chart-sm">
+                            <canvas id="ablationChart"></canvas>
+                        </div>
+                        <p id="ablation-caption" class="text-center text-xs text-slate-500 mt-4"></p>
                     </div>
-                    <div class="card p-6 md:p-8">
-                         <h3 class="text-xl font-bold mb-4 text-center">Impact of Top-K Retrieval</h3>
-                         <div class="chart-container" style="height: 300px;">
-                             <canvas id="topKImpactChart"></canvas>
-                         </div>
-                         <p class="text-center text-sm text-gray-600 mt-4">Retrieving 3-5 documents is often the sweet spot. Too few misses context; too many adds noise.</p>
+
+                    <div class="card p-6 md:p-7">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4" data-i18n="pref_t">Figure 6 · Alignment Log Probability (PubMedQA)</h3>
+                        <div class="chart-container chart-sm">
+                            <canvas id="preferenceChart"></canvas>
+                        </div>
+                        <p class="text-center text-xs text-slate-500 mt-4" data-i18n="pref_cap">
+                            Mode-Seeking (MS) attains a higher, tighter median log probability than mean-seeking DPO and untrained SFT.
+                        </p>
                     </div>
                 </div>
 
-                 <div class="mt-8 grid md:grid-cols-2 gap-8">
-                    <div class="card p-6 md:p-8">
-                        <h3 class="text-xl font-bold mb-4 text-center">Ablation Study: Every Piece Matters</h3>
-                        <div class="chart-container" style="height: 300px;">
-                            <canvas id="ablationChart"></canvas>
+                <!-- Layers + Top-K -->
+                <div class="mt-6 grid lg:grid-cols-2 gap-6">
+                    <div class="card p-6 md:p-7">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4" data-i18n="lay_t">Figure 4 · Impact of Graph Depth (n_layers)</h3>
+                        <div class="chart-container chart-sm">
+                            <canvas id="layersImpactChart"></canvas>
                         </div>
-                        <p class="text-center text-sm text-gray-600 mt-4">Removing any component of GraphMPA (Summarization, Retrieval, Training, or using DPO instead of MS) degrades performance.</p>
+                        <p class="text-center text-xs text-slate-500 mt-4" data-i18n="lay_cap">
+                            Performance peaks at 2–3 layers, balancing global abstraction without over-compressing key details.
+                        </p>
                     </div>
-                     <div class="card p-6 md:p-8">
-                        <h3 class="text-xl font-bold mb-4 text-center">MS vs. DPO: Preference Alignment</h3>
-                        <div class="chart-container" style="height: 300px;">
-                            <canvas id="preferenceChart"></canvas>
+                    <div class="card p-6 md:p-7">
+                        <h3 class="text-lg font-bold text-slate-900 mb-4" data-i18n="topk_t">Figure 5 · Impact of Retrieval Top-K</h3>
+                        <div class="chart-container chart-sm">
+                            <canvas id="topKImpactChart"></canvas>
                         </div>
-                        <p class="text-center text-sm text-gray-600 mt-4">The log probability of MS is higher and more concentrated, indicating it successfully finds the primary "mode" of human preference, unlike the more distributed DPO and SFT.</p>
+                        <p class="text-center text-xs text-slate-500 mt-4" data-i18n="topk_cap">
+                            Retrieving 3–5 nodes hits the sweet spot; MSPA-aligned models degrade much more gracefully as K increases.
+                        </p>
                     </div>
                 </div>
             </div>
         </section>
 
         <!-- Case Study Section -->
-        <section id="casestudy" class="py-20">
-            <div class="container mx-auto px-6">
-                <h2 class="section-title">Case Study: Visualizing Community Detection</h2>
-                <p class="section-subtitle">
-                    This visualization, inspired by Figure 7 in the paper, shows how individual documents (Layer 1) are grouped into communities (Layer 2) and then further summarized (Layer 3). Each line represents a document.
+        <section id="casestudy" class="py-16 md:py-20">
+            <div class="container max-w-6xl mx-auto px-5">
+                <h2 class="section-title" data-i18n="case_title">Case Study · Community Hierarchy Visualization</h2>
+                <p class="section-subtitle" data-i18n="case_sub">
+                    Inspired by Figure 7 (QuALITY): 69 fine-grained chunks (Layer 1) cluster into 27 Leiden communities (Layer 2) and further abstract into 20 high-level summaries (Layer 3).
                 </p>
-                <div class="mt-12 card p-2 md:p-4">
-                    <div id="parallelCoordsChart" class="w-full h-[500px] md:h-[600px]"></div>
+                <div class="mt-10 card p-3 md:p-5">
+                    <div id="parallelCoordsChart" class="w-full h-[460px] md:h-[520px]"></div>
                 </div>
             </div>
         </section>
-        
-    </main>
-    
-    <!-- Footer -->
-    <footer class="bg-gray-800 text-white mt-20">
-        <div class="container mx-auto px-6 py-12">
-            <div class="text-center">
-                <h3 class="text-2xl font-bold">GraphMPA: A Comprehensive Graph Framework for QA</h3>
-                <p class="mt-2 text-gray-400">An interactive summary of "A Comprehensive Graph Framework for Question Answering with Mode-Seeking Preference Alignment"</p>
-                <div class="mt-6">
-                    <p class="text-sm text-gray-500">
-                        Authors: Quanwei Tang, Sophia Yat Mei Lee, Junshuang Wu, Dong Zhang, Shoushan Li, Erik Cambria, Guodong Zhou
-                    </p>
+
+        <!-- Citation Section -->
+        <section id="citation" class="py-14 bg-white border-t border-slate-200/70">
+            <div class="container max-w-4xl mx-auto px-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-2xl font-extrabold text-slate-900" data-i18n="cite_title">Citation (BibTeX)</h2>
+                    <button id="copy-bibtex" type="button" class="btn btn-outline py-1.5 px-4 text-xs" data-i18n="btn_copy">Copy BibTeX</button>
                 </div>
+                <pre id="bibtex-block" class="p-5 rounded-xl bg-slate-900 text-slate-100 text-xs sm:text-sm overflow-x-auto leading-relaxed"><code>@inproceedings{tang-etal-2025-comprehensive,
+    title = "A Comprehensive Graph Framework for Question Answering with Mode-Seeking Preference Alignment",
+    author = "Tang, Quanwei and Lee, Sophia Yat Mei and Wu, Junshuang and Zhang, Dong and Li, Shoushan and Cambria, Erik and Zhou, Guodong",
+    booktitle = "Findings of the Association for Computational Linguistics: ACL 2025",
+    month = jul,
+    year = "2025",
+    address = "Vienna, Austria",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.findings-acl.1108/",
+    doi = "10.18653/v1/2025.findings-acl.1108",
+    pages = "21504--21523"
+}</code></pre>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 text-slate-300 py-10">
+        <div class="container max-w-6xl mx-auto px-5 flex flex-col sm:flex-row justify-between items-center gap-4 text-sm">
+            <div>
+                <span class="font-display font-bold text-white">GraphMPA</span>
+                <span class="text-slate-500 mx-2">·</span>
+                <span class="text-slate-400" data-i18n="footer_sub">Findings of ACL 2025 · MIT License</span>
+            </div>
+            <div class="flex items-center gap-5 text-slate-400">
+                <a href="https://github.com/tangquanwei/GraphMPA" target="_blank" rel="noopener" class="hover:text-teal-400 transition">GitHub</a>
+                <a href="https://aclanthology.org/2025.findings-acl.1108/" target="_blank" rel="noopener" class="hover:text-teal-400 transition">ACL Anthology</a>
+                <a href="https://arxiv.org/abs/2506.17951" target="_blank" rel="noopener" class="hover:text-teal-400 transition">arXiv</a>
+                <a href="https://github.com/tangquanwei/GraphMPA/blob/main/REPRODUCE.md" target="_blank" rel="noopener" class="hover:text-teal-400 transition" data-i18n="footer_recipe">Reproduce</a>
             </div>
         </div>
     </footer>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // --- DATA ---
-            const resultsData = {
-                QASPER: {
-                    labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightGraphRAG', 'GraphMPA (ours)'],
-                    datasets: [
-                        { label: 'LLaMa 8B', data: [0.1040, 0.3599, 0.3657, 0.3585, 0.3775] },
-                        { label: 'Qwen 7B', data: [0.088, 0.2654, null, null, 0.3734] },
-                        { label: 'Mistral 8B', data: [0.1135, 0.3228, null, null, 0.3873] },
-                    ],
-                },
-                QUALITY: {
-                    labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightGraphRAG', 'GraphMPA (ours)'],
-                     datasets: [
-                        { label: 'LLaMa 8B', data: [62.78, 41.73, 49.66, 50.83, 73.65] },
-                        { label: 'Qwen 7B', data: [65.95, 65.95, null, null, 47.64] },
-                        { label: 'Mistral 8B', data: [59.39, 64.29, null, null, 73.92] },
-                    ],
-                },
-                RiddleSense: {
-                    labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightGraphRAG', 'GraphMPA (ours)'],
-                     datasets: [
-                        { label: 'LLaMa 8B', data: [32.10, 60.24, 45.62, 45.82, 47.05] },
-                        { label: 'Qwen 7B', data: [41.54, 47.32, null, null, 71.79] },
-                        { label: 'Mistral 8B', data: [35.32, 43.64, null, null, 51.76] },
-                    ],
-                },
-                PubMedQA: {
-                    labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightGraphRAG', 'Reward-RAG', 'GraphMPA (ours)'],
-                    datasets: [
-                        { label: 'LLaMa 8B', data: [49.60, 68.80, 58.40, 49.00, null, 73.00] },
-                        { label: 'Qwen 7B', data: [28.60, 50.67, null, null, null, 71.92] },
-                        { label: 'Mistral 8B', data: [47.40, 66.80, null, null, null, 72.82] },
-                        { label: 'GPT-3.5', data: [null, null, null, null, 69.20, null] },
-                    ],
-                },
-                MedQA: {
-                    labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightGraphRAG', 'Reward-RAG', 'GraphMPA (ours)'],
-                     datasets: [
-                        { label: 'LLaMa 8B', data: [60.17, 57.34, 53.10, 45.18, null, 66.54] },
-                        { label: 'Qwen 7B', data: [52.00, 50.82, null, null, null, 61.96] },
-                        { label: 'Mistral 8B', data: [54.28, 56.64, null, null, null, 68.66] },
-                         { label: 'GPT-3.5', data: [null, null, null, null, 59.20, null] },
-                    ],
-                },
-                MedMcQA: {
-                    labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightGraphRAG', 'Reward-RAG', 'GraphMPA (ours)'],
-                     datasets: [
-                        { label: 'LLaMa 8B', data: [50.01, 50.35, 50.84, 50.91, null, 64.28] },
-                        { label: 'Qwen 7B', data: [53.36, 55.15, null, null, null, 57.61] },
-                        { label: 'Mistral 8B', data: [58.07, 63.93, null, null, null, 67.06] },
-                         { label: 'GPT-3.5', data: [null, null, null, null, 52.40, null] },
-                    ],
-                },
-            };
-            
-            const layersImpactData = {
-                labels: ['1', '2', '3', '4'],
-                datasets: [
-                    { label: 'QUALITY', data: [41.7, 47.0, 47.0, 46.7], borderColor: '#0d9488', tension: 0.1, yAxisID: 'y' },
-                    { label: 'PubMedQA', data: [68.8, 73.0, 73.1, 72.8], borderColor: '#f97316', tension: 0.1, yAxisID: 'y1' }
-                ]
-            };
-            
-            const topKImpactData = {
-                labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
-                datasets: [
-                    { label: 'QUALITY (Trained)', data: [35, 44.5, 46.2, 46.8, 46.5, 46.2, 45.8, 45.2, 44.5, 44.2], borderColor: '#0d9488', tension: 0.1, yAxisID: 'y' },
-                    { label: 'PubMedQA (Trained)', data: [65, 71, 72, 72.5, 71.8, 71.2, 70.8, 71, 71.2, 71], borderColor: '#f97316', tension: 0.1, yAxisID: 'y1' }
-                ]
-            };
+        const I18N = {
+            en: {
+                page_title: 'GraphMPA — ACL 2025 Findings',
+                nav_challenge: 'Challenge',
+                nav_method: 'Method',
+                nav_results: 'Results',
+                nav_case: 'Case Study',
+                nav_cite: 'BibTeX',
+                hero_badge: 'Findings of ACL 2025 · Vienna, Austria',
+                hero_title_1: 'Beyond Flat Retrieval.',
+                hero_title_2: 'Hierarchical Graph RAG with Mode-Seeking Alignment',
+                hero_desc: 'GraphMPA builds an entity-free hierarchical document graph with Leiden community summaries for global comprehension, then aligns small open LLMs (4B–8B) with reverse-KL Mode-Seeking Preference Optimization.',
+                hero_affil: '¹Soochow University · ²The Hong Kong Polytechnic University · ³BJICC · ⁴Nanyang Technological University',
+                btn_paper: 'ACL 2025 Paper',
+                btn_code: 'Code & Recipe',
+                btn_colab: 'Colab T4 Notebook',
+                stat1_k: 'Entity-Free Graph',
+                stat1_v: 'Zero GPT-4 Extraction',
+                stat1_s: 'Dense cosine similarity + Leiden',
+                stat2_k: 'Preference Alignment',
+                stat2_v: 'Reverse-KL (MSPA)',
+                stat2_s: 'Mode-seeking over mean-seeking DPO',
+                stat3_k: 'Evaluation',
+                stat3_v: '6 QA Benchmarks',
+                stat3_s: 'Generative, Long-Doc & Medical',
+                stat4_k: 'Reproducibility',
+                stat4_v: 'Free Colab T4 Ready',
+                stat4_s: 'Full 5-row ablation verified on 4B',
+                ch_title: 'Two Core Bottlenecks in Modern RAG',
+                ch_sub: 'Existing retrieval-augmented QA pipelines struggle at both the input representation level and the output preference alignment level.',
+                ch1_title: '1. Fragmented External Knowledge',
+                ch1_desc: 'Flat RAG treats external chunks as an isolated list, losing cross-passage coreference and global synthesis. Entity-based GraphRAG methods depend heavily on expensive LLMs (e.g. GPT-4) to extract triples and drop sentences without explicit entities.',
+                ch2_title: '2. Mean-Seeking Preference Collapse',
+                ch2_desc: 'Standard DPO minimizes a forward-KL objective that spreads probability mass across multiple modes (mean-seeking), encouraging hedged or generic outputs (such as over-predicting "maybe" in medical QA) instead of concentrating on the sharpest, well-reasoned mode.',
+                sol_title: 'The GraphMPA Framework',
+                sol_sub: 'A unified two-stage architecture combining similarity-driven hierarchical graph summarization with reverse-KL mode-seeking alignment.',
+                fig_caption: 'Overview of GraphMPA: (Left) Summarization-based hierarchical document graph; (Right) Progressive-context preference synthesis and Mode-Seeking Preference Alignment.',
+                p1_tag: 'Part 1 · Section 3.1',
+                p1_title: 'Summarization-Based Hierarchical Graph',
+                btn_prev: 'Previous',
+                btn_next: 'Next',
+                s1_t: 'Multi-Granularity Split & Embed',
+                s1_d: 'Segment documents into small chunks (plus optional large-chunk summaries) and encode them into normalized dense vectors using BGE-M3.',
+                s2_t: 'Similarity Graph Construction',
+                s2_d: 'Connect top-k semantically similar nodes whose cosine similarity exceeds threshold τ = 0.5 — completely entity-free with no GPT-4 extraction.',
+                s3_t: 'Leiden Community Detection',
+                s3_d: 'Partition the graph into tightly connected semantic communities with Leiden, grouping related evidence across distant sections.',
+                s4_t: 'Summarize & Cross-Layer Retrieve',
+                s4_d: 'Summarize each community into a Layer-1 abstract node. At query time, rank candidates across all layers jointly to balance detail and global context.',
+                p2_tag: 'Part 2 · Section 3.2 & Appendix B',
+                p2_title: 'Mode-Seeking Preference Alignment (MSPA)',
+                p2_desc: 'Instead of relying on GPT-4 annotations and forward-KL DPO, GraphMPA synthesizes progressive-context pairs (C₁ ⊂ C₂ ⊂ … ⊂ Cₖ) with reasoned chosen answers vs bare rejected answers, and minimizes reverse KL divergence (EXO / exo_pair).',
+                dpo_card_t: 'Mean-Seeking (Standard DPO · Forward KL)',
+                dpo_card_d: 'Covers all modes of the target distribution, placing probability mass in low-density valleys and producing safer, more hedged answers.',
+                ms_card_t: 'Mode-Seeking (GraphMPA MS · Reverse KL)',
+                ms_card_d: 'Penalizes probability mass outside the primary mode, locking onto the sharpest, well-grounded reasoning pattern (###Reason + ###Answer).',
+                res_title: 'Interactive Results Dashboard',
+                res_sub: 'Explore Table 1 results across six diverse QA datasets, hyperparameter sensitivity, and verified Colab T4 ablation benchmarks.',
+                main_chart_t: 'Table 1 · Model Comparison by Dataset',
+                main_chart_s: 'Higher is better. Metric: ROUGE-F1 for QASPER; Accuracy / MIRAGE (%) for others.',
+                sel_dataset: 'Dataset:',
+                abl_t: 'Table 3 · Ablation Study',
+                abl_tab_colab: 'Colab T4 (4B)',
+                abl_tab_paper: 'Paper (8B)',
+                abl_cap_colab: 'Verified live on free Colab T4 (Qwen3-4B 4-bit + BGE-M3, PubMedQA 200 test QAs): strict monotonic order 30.0% → 65.5% → 67.0% → 67.5% → 68.0%.',
+                abl_cap_paper: 'Published Paper Table 3 (LLaMA-3.1-8B on PubMedQA): every component contributes positively, with MSPA outperforming DPO (73.0% vs 71.6%).',
+                pref_t: 'Figure 6 · Alignment Log Probability (PubMedQA)',
+                pref_cap: 'Mode-Seeking (MS) attains a higher, tighter median log probability than mean-seeking DPO and untrained SFT.',
+                lay_t: 'Figure 4 · Impact of Graph Depth (n_layers)',
+                lay_cap: 'Performance peaks at 2–3 layers, balancing global abstraction without over-compressing key details.',
+                topk_t: 'Figure 5 · Impact of Retrieval Top-K',
+                topk_cap: 'Retrieving 3–5 nodes hits the sweet spot; MSPA-aligned models degrade much more gracefully as K increases.',
+                case_title: 'Case Study · Community Hierarchy Visualization',
+                case_sub: 'Inspired by Figure 7 (QuALITY): 69 fine-grained chunks (Layer 1) cluster into 27 Leiden communities (Layer 2) and further abstract into 20 high-level summaries (Layer 3).',
+                cite_title: 'Citation (BibTeX)',
+                btn_copy: 'Copy BibTeX',
+                btn_copied: 'Copied!',
+                footer_sub: 'Findings of ACL 2025 · MIT License',
+                footer_recipe: 'Reproduce',
+                chart_kl_target: 'Target Distribution p*',
+                chart_kl_dpo: 'Mean-Seeking (DPO · Forward KL)',
+                chart_kl_ms: 'Mode-Seeking (GraphMPA MS · Reverse KL)',
+                chart_layers_x: 'Number of Graph Layers',
+                chart_topk_x: 'Top-K Retrieved Nodes',
+                chart_pref_y: 'Median Log Probability log π(y|x)',
+                chart_par_title: 'Document Clustering Across Hierarchical Graph Layers',
+                chart_par_d1: 'Layer 1 (Chunks)',
+                chart_par_d2: 'Layer 2 (Communities)',
+                chart_par_d3: 'Layer 3 (Summaries)',
+            },
+            zh: {
+                page_title: 'GraphMPA — ACL 2025 Findings 中文项目主页',
+                nav_challenge: '核心痛点',
+                nav_method: '方法框架',
+                nav_results: '实验结果',
+                nav_case: '案例可视化',
+                nav_cite: '引用',
+                hero_badge: 'Findings of ACL 2025 · 奥地利维也纳',
+                hero_title_1: '超越扁平检索。',
+                hero_title_2: '层次摘要图 RAG × 寻峰偏好对齐',
+                hero_desc: 'GraphMPA 无需调用大模型抽取实体三元组，仅用通用向量相似度与 Leiden 社区摘要即可构建多层级文档图以实现全局理解；随后通过逆 KL 寻峰偏好优化（MSPA），让 4B–8B 开源小模型也能输出高质量、果断且有理有据的答案。',
+                hero_affil: '¹苏州大学 · ²香港理工大学 · ³北京京航计算通讯研究所 · ⁴南洋理工大学',
+                btn_paper: 'ACL 2025 论文',
+                btn_code: '代码与复现指南',
+                btn_colab: 'Colab T4 一键复现',
+                stat1_k: '免实体构图',
+                stat1_v: '零 GPT-4 三元组开销',
+                stat1_s: '通用余弦相似度 + Leiden 聚类',
+                stat2_k: '偏好对齐',
+                stat2_v: '逆 KL 寻峰优化 (MSPA)',
+                stat2_s: '相比均值妥协 DPO 答案更聚焦',
+                stat3_k: '评测规模',
+                stat3_v: '6 大 QA 基准数据集',
+                stat3_s: '覆盖生成式、长文档与医学问答',
+                stat4_k: '复现友好',
+                stat4_v: '免费 Colab T4 实测跑通',
+                stat4_s: '4B 量化模型完整复现 5 行消融',
+                ch_title: '现代 RAG 问答面临的两大核心瓶颈',
+                ch_sub: '现有检索增强问答系统同时受限于「输入知识的碎片化表示」与「输出对齐的均值妥协」。',
+                ch1_title: '1. 外部知识碎片化，缺乏全局理解',
+                ch1_desc: '传统 RAG 将外部文档切分成孤立片段，割裂了跨段落指代与全局脉络；而基于实体抽取的 GraphRAG 高度依赖 GPT-4 等昂贵大模型提取三元组，且极易遗漏不含显式实体的关键句。',
+                ch2_title: '2. 标准 DPO 的均值妥协（Mean-Seeking）',
+                ch2_desc: '传统 DPO 优化前向 KL 散度，倾向于把概率质量分散覆盖所有模式，导致模型在复杂问答中趋于保守、含糊（例如医学问答中过度回答 maybe），无法锁定最优推理模式。',
+                sol_title: 'GraphMPA 整体框架',
+                sol_sub: '两阶段协同设计：用「社区摘要层次图」建模多粒度全局知识，用「逆 KL 寻峰对齐」引导高质量逻辑推理。',
+                fig_caption: 'GraphMPA 框架总览：（左）基于相似度与社区摘要的层次文档图构建；（右）渐进式上下文偏好数据构造与寻峰偏好对齐。',
+                p1_tag: '第一部分 · 论文 3.1 节',
+                p1_title: '基于社区摘要的层次文档图',
+                btn_prev: '上一步',
+                btn_next: '下一步',
+                s1_t: '多粒度切分与向量化',
+                s1_d: '将外部长文档切分为细粒度片段（可选叠加长块摘要），使用 BGE-M3 等通用向量模型编码为归一化稠密向量。',
+                s2_t: '免实体相似度构图',
+                s2_d: '按余弦相似度连接每个节点最相关的 Top-k 邻居（过滤低于阈值 τ = 0.5 的弱边），完全摆脱大模型实体关系抽取。',
+                s3_t: 'Leiden 社区发现',
+                s3_d: '在相似度图上运行 Leiden 算法，将语义高度凝聚、即使原文相距甚远的相关片段自动聚入同一社区。',
+                s4_t: '社区摘要与跨层联合检索',
+                s4_d: '为每个社区生成高层摘要节点构成上一层图；提问时跨所有层级联合排序召回 Top-K，同时兼顾局部细节与全局总结。',
+                p2_tag: '第二部分 · 论文 3.2 节与附录 B',
+                p2_title: '寻峰偏好对齐（Mode-Seeking Preference Alignment）',
+                p2_desc: '无需 GPT-4 昂贵标注：GraphMPA 基于渐进式上下文子集（C₁ ⊂ C₂ ⊂ … ⊂ Cₖ）自动构造「带推理正样本 vs 裸答案负样本」偏好对，并使用逆 KL 寻峰损失（TRL 中的 exo_pair）训练模型。',
+                dpo_card_t: '均值覆盖（标准 DPO · 前向 KL）',
+                dpo_card_d: '试图同时覆盖多个偏好模式，容易在分布低谷分配概率，产生四平八稳、含糊保守的回答。',
+                ms_card_t: '精准寻峰（GraphMPA MS · 逆 KL）',
+                ms_card_d: '严厉惩罚主模式之外的概率质量，促使模型稳定锁定高质量的「###Reason + ###Answer」推理模式。',
+                res_title: '交互式实验结果面板',
+                res_sub: '支持按数据集交互查看论文 Table 1 全部结果、超参敏感性曲线，以及免费 Colab T4 实测的 Table 3 消融对比。',
+                main_chart_t: 'Table 1 · 六大数据集模型性能对比',
+                main_chart_s: '越高越好。QASPER 指标为 ROUGE-F1，其余数据集为准确率 / MIRAGE (%)。',
+                sel_dataset: '选择数据集：',
+                abl_t: 'Table 3 · 消融实验对比',
+                abl_tab_colab: 'Colab T4 实测 (4B)',
+                abl_tab_paper: '论文原表 (8B)',
+                abl_cap_colab: '免费 Colab T4 端到端实测（Qwen3-4B 4-bit + BGE-M3，PubMedQA 200 题测试集）：严格递增 30.0% → 65.5% → 67.0% → 67.5% → 68.0%。',
+                abl_cap_paper: '论文 Table 3 原结果（LLaMA-3.1-8B，PubMedQA）：移除任一模块均带来明显下降，MSPA 优于标准 DPO（73.0% vs 71.6%）。',
+                pref_t: 'Figure 6 · 对齐后对数概率对比（PubMedQA）',
+                pref_cap: '逆 KL 寻峰策略（MS）的中位对数概率显著高于 DPO 与未对齐 SFT，且分布更加集中。',
+                lay_t: 'Figure 4 · 图层深度（n_layers）影响',
+                lay_cap: '2–3 层时效果达到峰值：既能提供全局摘要，又避免过度压缩导致信息丢失。',
+                topk_t: 'Figure 5 · 检索数量（Top-K）影响',
+                topk_cap: '检索 3–5 条最均衡；经过 MSPA 对齐的模型在 K 增大引入噪声时性能衰减明显更平缓。',
+                case_title: '案例可视化 · 多层社区聚类轨迹',
+                case_sub: '对应论文 Figure 7（QuALITY 样例）：底层 69 条细粒度片段（Layer 1）聚合成 27 个 Leiden 社区（Layer 2），再进一步抽象为 20 条高层摘要（Layer 3）。',
+                cite_title: '引用论文（BibTeX）',
+                btn_copy: '复制 BibTeX',
+                btn_copied: '已复制！',
+                footer_sub: 'Findings of ACL 2025 · MIT 开源协议',
+                footer_recipe: '复现指南',
+                chart_kl_target: '目标人类偏好分布 p*',
+                chart_kl_dpo: '均值覆盖（DPO · 前向 KL）',
+                chart_kl_ms: '寻峰聚焦（GraphMPA MS · 逆 KL）',
+                chart_layers_x: '层次图深度 (n_layers)',
+                chart_topk_x: '检索返回节点数 (Top-K)',
+                chart_pref_y: '中位对数概率 log π(y|x)',
+                chart_par_title: '跨层次图文档社区聚合轨迹',
+                chart_par_d1: 'Layer 1（细粒度片段）',
+                chart_par_d2: 'Layer 2（Leiden 社区）',
+                chart_par_d3: 'Layer 3（高层摘要）',
+            }
+        };
 
-            const ablationData = {
-                labels: ['Full GraphMPA', 'w/ DPO', 'w/o Training', 'w/o Summarization', 'w/o Retrieval'],
-                datasets: [{
-                    label: 'Performance Drop (QUALITY)',
-                    data: [47.05, 46.06, 46.65, 41.73, 32.10],
-                    backgroundColor: ['#0d9488', '#f97316', '#f59e0b', '#ef4444', '#dc2626'],
-                    borderColor: 'white',
-                    borderWidth: 1
-                }]
-            };
-            
-            const preferenceData = {
-              labels: ['MS', 'DPO', 'SFT'],
-              datasets: [{
-                label: 'Log Probability on PubMedQA',
-                data: [
-                    [-20, -15, -10, -5, -2, 0, 0, -1, -3, -12, -30, -50, -90], // MS
-                    [-50, -40, -35, -30, -25, -20, -10, 0, -60, -70, -80, -100, -130], // DPO
-                    [-250, -240, -150, -140, -120, -100, -95, -60, -260, -300, -350, -380] // SFT
+        // Verified exact numbers from ACL 2025 Paper Table 1
+        const resultsData = {
+            QASPER: {
+                labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightRAG', 'GraphMPA (Ours)'],
+                datasets: [
+                    { label: 'LLaMA-3.1-8B', data: [0.1040, 0.3599, 0.3657, 0.3585, 0.3775] },
+                    { label: 'Qwen2.5-7B', data: [0.0880, 0.2654, null, null, 0.3734] },
+                    { label: 'Ministral-8B', data: [0.1135, 0.3228, null, null, 0.3873] },
                 ],
-                backgroundColor: ['rgba(13, 148, 136, 0.5)', 'rgba(249, 115, 22, 0.5)', 'rgba(107, 114, 128, 0.5)'],
-                borderColor: ['#0d9488', '#f97316', '#6b7280'],
-                borderWidth: 1,
-                padding: 10,
-                itemRadius: 3
-              }]
-            };
+            },
+            QUALITY: {
+                labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightRAG', 'GraphMPA (Ours)'],
+                datasets: [
+                    { label: 'LLaMA-3.1-8B', data: [32.10, 41.73, 45.62, 45.82, 47.05] },
+                    { label: 'Qwen2.5-7B', data: [41.54, 47.32, null, null, 47.64] },
+                    { label: 'Ministral-8B', data: [35.32, 43.64, null, null, 51.76] },
+                ],
+            },
+            RiddleSense: {
+                labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightRAG', 'GraphMPA (Ours)'],
+                datasets: [
+                    { label: 'LLaMA-3.1-8B', data: [62.78, 60.24, 49.66, 50.83, 73.65] },
+                    { label: 'Qwen2.5-7B', data: [65.95, 65.95, null, null, 71.79] },
+                    { label: 'Ministral-8B', data: [59.39, 64.29, null, null, 73.92] },
+                ],
+            },
+            PubMedQA: {
+                labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightRAG', 'Reward-RAG', 'GraphMPA (Ours)'],
+                datasets: [
+                    { label: 'LLaMA-3.1-8B', data: [49.60, 68.80, 58.40, 49.00, null, 73.00] },
+                    { label: 'Qwen2.5-7B', data: [28.60, 50.67, null, null, null, 71.92] },
+                    { label: 'Ministral-8B', data: [47.40, 66.80, null, null, null, 72.82] },
+                    { label: 'GPT-4-0613', data: [null, null, null, null, 70.80, null] },
+                ],
+            },
+            MedQA: {
+                labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightRAG', 'Reward-RAG', 'GraphMPA (Ours)'],
+                datasets: [
+                    { label: 'LLaMA-3.1-8B', data: [60.17, 57.34, 53.10, 45.18, null, 66.54] },
+                    { label: 'Qwen2.5-7B', data: [52.00, 50.82, null, null, null, 61.96] },
+                    { label: 'Ministral-8B', data: [54.28, 56.64, null, null, null, 68.66] },
+                    { label: 'GPT-4-0613', data: [null, null, null, null, 64.50, null] },
+                ],
+            },
+            MedMcQA: {
+                labels: ['Basic LLM', 'Basic RAG', 'RAPTOR', 'LightRAG', 'Reward-RAG', 'GraphMPA (Ours)'],
+                datasets: [
+                    { label: 'LLaMA-3.1-8B', data: [50.01, 50.35, 50.84, 50.91, null, 64.28] },
+                    { label: 'Qwen2.5-7B', data: [53.36, 55.15, null, null, null, 57.61] },
+                    { label: 'Ministral-8B', data: [58.07, 63.93, null, null, null, 67.06] },
+                    { label: 'GPT-4-0613', data: [null, null, null, null, 57.40, null] },
+                ],
+            },
+        };
 
-            // --- CHART.JS SETUP ---
-            let mainChart, layersChart, topKChart, ablationChart, preferenceChart;
-            
-            const chartDefaultOptions = {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    legend: { position: 'bottom' },
-                    tooltip: {
-                        backgroundColor: '#1f2937',
-                        titleColor: '#fff',
-                        bodyColor: '#fff',
-                        padding: 10,
-                        cornerRadius: 4
-                    }
+        const ablationSets = {
+            colab: {
+                labels: ['Full GraphMPA (MS)', 'w/ DPO', 'w/o Training', 'w/o Summarization', 'w/o Retrieval'],
+                data: [68.0, 67.5, 67.0, 65.5, 30.0],
+            },
+            paper: {
+                labels: ['Full GraphMPA (MS)', 'w/ DPO', 'w/o Training', 'w/o Summarization', 'w/o Retrieval'],
+                data: [73.0, 71.6, 71.4, 68.8, 49.6],
+            }
+        };
+
+        let currentLang = 'en';
+        let currentAblMode = 'colab';
+        let currentGraphStep = 1;
+        let klChart, mainChart, ablationChart, preferenceChart, layersChart, topKChart;
+
+        const baseChartOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { size: 12 } } },
+                tooltip: {
+                    backgroundColor: '#0f172a',
+                    titleColor: '#fff',
+                    bodyColor: '#e2e8f0',
+                    padding: 10,
+                    cornerRadius: 8,
+                }
+            },
+            scales: {
+                x: { ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } },
+                y: { ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } }
+            }
+        };
+
+        function t(key) {
+            return (I18N[currentLang] && I18N[currentLang][key]) || I18N.en[key] || key;
+        }
+
+        function createKLDistChart() {
+            const ctx = document.getElementById('klDistChart').getContext('2d');
+            if (klChart) klChart.destroy();
+            const xs = [];
+            const target = [], dpo = [], ms = [];
+            for (let x = -4; x <= 4.05; x += 0.2) {
+                xs.push(x.toFixed(1));
+                const g1 = 0.55 * Math.exp(-Math.pow(x + 1.5, 2) / 0.8);
+                const g2 = 0.92 * Math.exp(-Math.pow(x - 1.5, 2) / 0.65);
+                target.push(+(g1 + g2).toFixed(3));
+                dpo.push(+(0.58 * Math.exp(-Math.pow(x - 0.35, 2) / 3.8)).toFixed(3));
+                ms.push(+(1.02 * Math.exp(-Math.pow(x - 1.52, 2) / 0.42)).toFixed(3));
+            }
+            klChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: xs,
+                    datasets: [
+                        { label: t('chart_kl_target'), data: target, borderColor: '#94a3b8', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, tension: 0.4 },
+                        { label: t('chart_kl_dpo'), data: dpo, borderColor: '#f43f5e', backgroundColor: 'rgba(244, 63, 94, 0.12)', fill: true, borderWidth: 2.2, pointRadius: 0, tension: 0.4 },
+                        { label: t('chart_kl_ms'), data: ms, borderColor: '#0d9488', backgroundColor: 'rgba(13, 148, 136, 0.22)', fill: true, borderWidth: 2.8, pointRadius: 0, tension: 0.4 },
+                    ]
                 },
-                scales: {
-                    x: { ticks: { color: '#4b5563' }, grid: { display: false } },
-                    y: { ticks: { color: '#4b5563' }, grid: { color: '#e5e7eb' } }
-                }
-            };
-            
-            function createMainResultsChart() {
-                const ctx = document.getElementById('mainResultsChart').getContext('2d');
-                const selectedDataset = document.getElementById('dataset-selector').value;
-                const data = resultsData[selectedDataset];
-
-                if (mainChart) mainChart.destroy();
-                
-                mainChart = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: data.labels,
-                        datasets: data.datasets.map((ds, i) => ({
-                            ...ds,
-                            backgroundColor: ['#1f2937', '#6b7280', '#f97316', '#f59e0b', '#0d9488'][i % 5],
-                            borderColor: '#fff',
-                            borderWidth: 1,
-                            borderRadius: 4,
-                        }))
-                    },
-                    options: { ...chartDefaultOptions, indexAxis: 'y' }
-                });
-            }
-
-            function createLayersImpactChart() {
-                const ctx = document.getElementById('layersImpactChart').getContext('2d');
-                layersChart = new Chart(ctx, {
-                    type: 'line',
-                    data: layersImpactData,
-                    options: { ...chartDefaultOptions, scales: {
-                        x: { title: { display: true, text: 'Number of Graph Layers' } },
-                        y: { type: 'linear', position: 'left', title: { display: true, text: 'QUALITY (Accuracy %)' } },
-                        y1: { type: 'linear', position: 'right', title: { display: true, text: 'PubMedQA (MIRAGE %)' }, grid: { drawOnChartArea: false } }
-                    }}
-                });
-            }
-            
-            function createTopKImpactChart() {
-                const ctx = document.getElementById('topKImpactChart').getContext('2d');
-                topKChart = new Chart(ctx, {
-                    type: 'line',
-                    data: topKImpactData,
-                    options: { ...chartDefaultOptions, scales: {
-                        x: { title: { display: true, text: 'Top K Retrieved Documents' } },
-                        y: { type: 'linear', position: 'left', title: { display: true, text: 'QUALITY (Accuracy %)' }, suggestedMin: 34 },
-                        y1: { type: 'linear', position: 'right', title: { display: true, text: 'PubMedQA (MIRAGE %)' }, grid: { drawOnChartArea: false }, suggestedMin: 62 }
-                    }}
-                });
-            }
-
-            function createAblationChart() {
-                const ctx = document.getElementById('ablationChart').getContext('2d');
-                ablationChart = new Chart(ctx, {
-                    type: 'bar',
-                    data: ablationData,
-                    options: { ...chartDefaultOptions, 
-                        indexAxis: 'y',
-                        plugins: { legend: { display: false } },
-                        scales: { y: { ticks: { font: { size: 10 } } }, x: { title: { display: true, text: 'Performance (QUALITY Accuracy %)'}}}
+                options: {
+                    ...baseChartOptions,
+                    scales: {
+                        x: { display: false },
+                        y: { display: false, min: 0, max: 1.15 }
                     }
-                });
-            }
-            
-            function createPreferenceChart() {
-                const ctx = document.getElementById('preferenceChart').getContext('2d');
-                preferenceChart = new Chart(ctx, {
-                    type: 'bar',
-                    data: {
-                        labels: ['MS', 'DPO', 'SFT'],
-                        datasets: [{
-                            label: 'Median Log Probability',
-                            data: [-5, -25, -150],
-                            backgroundColor: ['rgba(13, 148, 136, 0.7)', 'rgba(249, 115, 22, 0.7)', 'rgba(107, 114, 128, 0.7)'],
-                            borderColor: ['#0d9488', '#f97316', '#6b7280'],
-                            borderWidth: 2
-                        }]
-                    },
-                    options: {
-                        ...chartDefaultOptions,
-                        plugins: { legend: { display: false } },
-                        scales: {
-                            x: { ticks: { color: '#4b5563' }, grid: { display: false } },
-                            y: { 
-                                title: { display: true, text: 'Log Probability log π(y|x)' },
-                                ticks: { color: '#4b5563' },
-                                grid: { color: '#e5e7eb' }
-                            }
-                        }
-                    }
-                });
-            }
-
-            // --- PLOTLY.JS SETUP ---
-            function createParallelCoordsChart() {
-                const data = [];
-                const numDocs = 69;
-                const communityLayer2 = {};
-                const communityLayer3 = {};
-
-                for (let i = 0; i < numDocs; i++) {
-                    const l2 = Math.floor(Math.random() * 27);
-                    communityLayer2[i] = l2;
-                    const l3 = Math.floor(l2 / 2.5 + Math.random() * 3);
-                    communityLayer3[i] = l3;
-                    
-                    data.push({
-                        l1: i,
-                        l2: l2,
-                        l3: l3,
-                        color: l2
-                    });
                 }
+            });
+        }
 
-                const plotData = [{
-                    type: 'parcoords',
-                    line: {
-                        color: data.map(d => d.color),
-                        colorscale: 'Viridis',
-                        showscale: true,
-                        cmin: 0,
-                        cmax: 26
-                    },
-                    dimensions: [{
-                        label: 'Layer 1 (Documents)',
-                        range: [0, numDocs - 1],
-                        values: data.map(d => d.l1)
-                    }, {
-                        label: 'Layer 2 (Communities)',
-                        range: [0, 26],
-                        values: data.map(d => d.l2)
-                    }, {
-                        label: 'Layer 3 (Summaries)',
-                        range: [0, 19],
-                        values: data.map(d => d.l3)
+        function createMainResultsChart() {
+            const ctx = document.getElementById('mainResultsChart').getContext('2d');
+            const selected = document.getElementById('dataset-selector').value;
+            const d = resultsData[selected];
+            const colors = ['#0d9488', '#3b82f6', '#f59e0b', '#64748b'];
+            if (mainChart) mainChart.destroy();
+            mainChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: d.labels,
+                    datasets: d.datasets.map((ds, i) => ({
+                        ...ds,
+                        backgroundColor: colors[i % colors.length],
+                        borderRadius: 6,
+                        barPercentage: 0.8,
+                    }))
+                },
+                options: {
+                    ...baseChartOptions,
+                    indexAxis: 'y',
+                }
+            });
+        }
+
+        function createAblationChart() {
+            const ctx = document.getElementById('ablationChart').getContext('2d');
+            const set = ablationSets[currentAblMode];
+            if (ablationChart) ablationChart.destroy();
+            ablationChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: set.labels,
+                    datasets: [{
+                        label: 'PubMedQA Accuracy (%)',
+                        data: set.data,
+                        backgroundColor: ['#0d9488', '#14b8a6', '#f59e0b', '#f97316', '#ef4444'],
+                        borderRadius: 6,
                     }]
-                }];
-                
-                const layout = {
-                    title: 'Document Clustering Across Graph Layers',
-                    font: { family: 'Inter', size: 12, color: '#1f2937'},
-                    paper_bgcolor: 'white',
-                    plot_bgcolor: 'white'
-                };
+                },
+                options: {
+                    ...baseChartOptions,
+                    indexAxis: 'y',
+                    plugins: { ...baseChartOptions.plugins, legend: { display: false } },
+                    scales: {
+                        x: { min: 20, max: 80, ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } },
+                        y: { ticks: { color: '#1e293b', font: { size: 11, weight: '600' } }, grid: { display: false } }
+                    }
+                }
+            });
+            document.getElementById('ablation-caption').textContent =
+                currentAblMode === 'colab' ? t('abl_cap_colab') : t('abl_cap_paper');
+        }
 
-                Plotly.newPlot('parallelCoordsChart', plotData, layout, {responsive: true});
+        function createPreferenceChart() {
+            const ctx = document.getElementById('preferenceChart').getContext('2d');
+            if (preferenceChart) preferenceChart.destroy();
+            preferenceChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['MS (GraphMPA)', 'DPO', 'SFT (Untrained)'],
+                    datasets: [{
+                        label: t('chart_pref_y'),
+                        data: [-5, -25, -150],
+                        backgroundColor: ['rgba(13, 148, 136, 0.85)', 'rgba(249, 115, 22, 0.8)', 'rgba(100, 116, 139, 0.7)'],
+                        borderRadius: 8,
+                        maxBarThickness: 56,
+                    }]
+                },
+                options: {
+                    ...baseChartOptions,
+                    plugins: { ...baseChartOptions.plugins, legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#1e293b', font: { weight: '600' } }, grid: { display: false } },
+                        y: { title: { display: true, text: t('chart_pref_y') }, ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } }
+                    }
+                }
+            });
+        }
+
+        function createLayersImpactChart() {
+            const ctx = document.getElementById('layersImpactChart').getContext('2d');
+            if (layersChart) layersChart.destroy();
+            layersChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['1', '2', '3', '4'],
+                    datasets: [
+                        { label: 'QuALITY (%)', data: [41.7, 47.0, 47.0, 46.7], borderColor: '#0d9488', backgroundColor: '#0d9488', tension: 0.25, borderWidth: 2.5, yAxisID: 'y' },
+                        { label: 'PubMedQA (%)', data: [68.8, 73.0, 73.1, 72.8], borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.25, borderWidth: 2.5, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    ...baseChartOptions,
+                    scales: {
+                        x: { title: { display: true, text: t('chart_layers_x') }, grid: { display: false } },
+                        y: { type: 'linear', position: 'left', title: { display: true, text: 'QuALITY (%)' }, suggestedMin: 40 },
+                        y1: { type: 'linear', position: 'right', title: { display: true, text: 'PubMedQA (%)' }, suggestedMin: 67, grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+        }
+
+        function createTopKImpactChart() {
+            const ctx = document.getElementById('topKImpactChart').getContext('2d');
+            if (topKChart) topKChart.destroy();
+            topKChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+                    datasets: [
+                        { label: 'QuALITY (MSPA)', data: [35, 44.5, 46.2, 46.8, 46.5, 46.2, 45.8, 45.2, 44.5, 44.2], borderColor: '#0d9488', backgroundColor: '#0d9488', tension: 0.25, borderWidth: 2.5, yAxisID: 'y' },
+                        { label: 'PubMedQA (MSPA)', data: [65, 71, 72, 72.5, 71.8, 71.2, 70.8, 71, 71.2, 71], borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.25, borderWidth: 2.5, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    ...baseChartOptions,
+                    scales: {
+                        x: { title: { display: true, text: t('chart_topk_x') }, grid: { display: false } },
+                        y: { type: 'linear', position: 'left', title: { display: true, text: 'QuALITY (%)' }, suggestedMin: 34 },
+                        y1: { type: 'linear', position: 'right', title: { display: true, text: 'PubMedQA (%)' }, suggestedMin: 62, grid: { drawOnChartArea: false } }
+                    }
+                }
+            });
+        }
+
+        // Deterministic seeded pseudo-random for reproducible Figure 7 visualization
+        function createParallelCoordsChart() {
+            const numDocs = 69;
+            const l1 = [], l2 = [], l3 = [];
+            let seed = 42;
+            const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+            for (let i = 0; i < numDocs; i++) {
+                const c2 = Math.floor(rand() * 27);
+                const c3 = Math.min(19, Math.floor(c2 / 1.5 + rand() * 3));
+                l1.push(i);
+                l2.push(c2);
+                l3.push(c3);
             }
+            const plotData = [{
+                type: 'parcoords',
+                line: {
+                    color: l2,
+                    colorscale: 'Tealgrn',
+                    showscale: true,
+                    cmin: 0,
+                    cmax: 26,
+                },
+                dimensions: [
+                    { label: t('chart_par_d1'), range: [0, numDocs - 1], values: l1 },
+                    { label: t('chart_par_d2'), range: [0, 26], values: l2 },
+                    { label: t('chart_par_d3'), range: [0, 19], values: l3 },
+                ]
+            }];
+            const layout = {
+                title: { text: t('chart_par_title'), font: { family: 'Plus Jakarta Sans, Noto Sans SC, sans-serif', size: 15, color: '#0f172a' } },
+                font: { family: 'Inter, Noto Sans SC, sans-serif', size: 12, color: '#334155' },
+                paper_bgcolor: 'white',
+                plot_bgcolor: 'white',
+                margin: { l: 60, r: 50, t: 60, b: 30 },
+            };
+            Plotly.newPlot('parallelCoordsChart', plotData, layout, { responsive: true, displayModeBar: false });
+        }
 
-            // --- INTERACTIVITY ---
+        function setLanguage(lang) {
+            currentLang = lang === 'zh' ? 'zh' : 'en';
+            document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+            document.title = t('page_title');
+
+            document.querySelectorAll('[data-i18n]').forEach((el) => {
+                const key = el.getAttribute('data-i18n');
+                if (I18N[currentLang][key]) {
+                    el.textContent = I18N[currentLang][key];
+                }
+            });
+
+            document.getElementById('lang-en').classList.toggle('active', currentLang === 'en');
+            document.getElementById('lang-zh').classList.toggle('active', currentLang === 'zh');
+
+            try {
+                localStorage.setItem('graphmpa_lang', currentLang);
+                const url = new URL(window.location.href);
+                url.searchParams.set('lang', currentLang);
+                window.history.replaceState({}, '', url);
+            } catch (_) {}
+
+            createKLDistChart();
+            createAblationChart();
+            createPreferenceChart();
+            createLayersImpactChart();
+            createTopKImpactChart();
+            createParallelCoordsChart();
+        }
+
+        function updateGraphVisualizer() {
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById(`graph-step-${i}`).classList.toggle('active', i === currentGraphStep);
+            }
+            document.getElementById('prev-graph-step').disabled = currentGraphStep === 1;
+            document.getElementById('next-graph-step').disabled = currentGraphStep === 4;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Wire interactive controls
             document.getElementById('dataset-selector').addEventListener('change', createMainResultsChart);
 
-            let currentGraphStep = 1;
-            const totalGraphSteps = 4;
-            const nextGraphBtn = document.getElementById('next-graph-step');
-            const prevGraphBtn = document.getElementById('prev-graph-step');
+            document.getElementById('lang-en').addEventListener('click', () => setLanguage('en'));
+            document.getElementById('lang-zh').addEventListener('click', () => setLanguage('zh'));
 
-            function updateGraphVisualizer() {
-                for (let i = 1; i <= totalGraphSteps; i++) {
-                    document.getElementById(`graph-step-${i}`).classList.remove('active');
-                }
-                document.getElementById(`graph-step-${currentGraphStep}`).classList.add('active');
-                prevGraphBtn.disabled = currentGraphStep === 1;
-                nextGraphBtn.disabled = currentGraphStep === totalGraphSteps;
-            }
-
-            nextGraphBtn.addEventListener('click', () => {
-                if (currentGraphStep < totalGraphSteps) {
-                    currentGraphStep++;
-                    updateGraphVisualizer();
-                }
+            document.getElementById('abl-btn-colab').addEventListener('click', () => {
+                currentAblMode = 'colab';
+                document.getElementById('abl-btn-colab').classList.add('active');
+                document.getElementById('abl-btn-paper').classList.remove('active');
+                createAblationChart();
+            });
+            document.getElementById('abl-btn-paper').addEventListener('click', () => {
+                currentAblMode = 'paper';
+                document.getElementById('abl-btn-paper').classList.add('active');
+                document.getElementById('abl-btn-colab').classList.remove('active');
+                createAblationChart();
             });
 
-            prevGraphBtn.addEventListener('click', () => {
-                if (currentGraphStep > 1) {
-                    currentGraphStep--;
-                    updateGraphVisualizer();
-                }
+            document.getElementById('next-graph-step').addEventListener('click', () => {
+                if (currentGraphStep < 4) { currentGraphStep++; updateGraphVisualizer(); }
             });
-            
-            // --- SCROLLSPY ---
+            document.getElementById('prev-graph-step').addEventListener('click', () => {
+                if (currentGraphStep > 1) { currentGraphStep--; updateGraphVisualizer(); }
+            });
+            document.querySelectorAll('.step-item').forEach((el) => {
+                el.addEventListener('click', () => {
+                    currentGraphStep = Number(el.getAttribute('data-step'));
+                    updateGraphVisualizer();
+                });
+            });
+
+            document.getElementById('copy-bibtex').addEventListener('click', async () => {
+                const btn = document.getElementById('copy-bibtex');
+                const text = document.getElementById('bibtex-block').innerText;
+                try {
+                    await navigator.clipboard.writeText(text);
+                    btn.textContent = t('btn_copied');
+                    setTimeout(() => { btn.textContent = t('btn_copy'); }, 1800);
+                } catch (_) {}
+            });
+
+            // Scrollspy
             const sections = document.querySelectorAll('section');
             const navLinks = document.querySelectorAll('.nav-link');
-
             const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
+                entries.forEach((entry) => {
                     if (entry.isIntersecting) {
-                        navLinks.forEach(link => {
-                            link.classList.remove('active');
-                            if (link.getAttribute('href').substring(1) === entry.target.id) {
-                                link.classList.add('active');
-                            }
+                        navLinks.forEach((link) => {
+                            link.classList.toggle('active', link.getAttribute('href').substring(1) === entry.target.id);
                         });
                     }
                 });
-            }, { rootMargin: '-30% 0px -70% 0px' });
+            }, { rootMargin: '-30% 0px -65% 0px' });
+            sections.forEach((s) => observer.observe(s));
 
-            sections.forEach(section => {
-                observer.observe(section);
-            });
-
-
-            // --- INITIALIZE ---
+            // Detect initial language: ?lang=zh > localStorage > default 'en'
+            const params = new URLSearchParams(window.location.search);
+            const initialLang = params.get('lang') || localStorage.getItem('graphmpa_lang') || 'en';
             createMainResultsChart();
-            createLayersImpactChart();
-            createTopKImpactChart();
-            createAblationChart();
-            createPreferenceChart();
-            createParallelCoordsChart();
             updateGraphVisualizer();
+            setLanguage(initialLang);
         });
     </script>
-
 </body>
 </html>

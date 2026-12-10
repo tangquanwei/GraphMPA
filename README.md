@@ -16,7 +16,9 @@
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776ab?style=flat-square&logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f?style=flat-square)](LICENSE)
 
-[**Highlights**](#-why-graphmpa) · [**Results**](#-experimental-results) · [**Quickstart**](#-1-minute-quickstart) · [**Interactive Demo**](#-interactive-web-demo-gradio--huggingface-spaces) · [**Reproduction Recipe**](REPRODUCE.md) · [**Citation**](#-citation)
+[**English**](README.md) | [**简体中文**](README_ZH.md)
+
+[**Highlights**](#-why-graphmpa) · [**Ablation Results**](#-verified-reproduction-results) · [**Quickstart**](#-1-minute-quickstart) · [**Interactive Demo**](#-interactive-web-demo-gradio--huggingface-spaces) · [**Reproduction Recipe**](REPRODUCE.md) · [**Citation**](#-citation)
 
 </div>
 
@@ -50,29 +52,11 @@ Standard RAG misses global cross-passage context, while entity-extraction GraphR
 
 ---
 
-## Experimental Results
+## Verified Reproduction Results
 
-### 1. Main Benchmark Results (Paper Table 1)
+For complete benchmark tables across all six datasets (**QASPER**, **QuALITY**, **RiddleSense**, **PubMedQA**, **MedQA**, **MedMCQA**), see the [ACL 2025 Paper](https://aclanthology.org/2025.findings-acl.1108/) or the [Interactive Project Page](https://tangquanwei.github.io/GraphMPA/).
 
-Evaluated across 6 QA benchmarks: **QASPER** (ROUGE-F1), **QuALITY** & **RiddleSense** (Accuracy %), and **PubMedQA / MedQA / MedMCQA** (MIRAGE Accuracy %).
-
-| Method | Backbone | QASPER | QuALITY | RiddleSense | PubMedQA | MedQA | MedMCQA |
-| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |
-| RAPTOR | LLaMA-3.1-8B | 0.3657 | 45.62 | 49.66 | 58.40 | 53.10 | 50.84 |
-| LightRAG | LLaMA-3.1-8B | 0.3585 | 45.82 | 50.83 | 49.00 | 45.18 | 50.91 |
-| Reward-RAG | GPT-3.5-turbo | — | — | — | 69.20 | 59.20 | 52.40 |
-| Reward-RAG | GPT-4-0613 | — | — | — | 70.80 | 64.50 | 57.40 |
-| Basic LLM | LLaMA-3.1-8B | 0.1040 | 32.10 | 62.78 | 49.60 | 60.17 | 50.01 |
-| Basic RAG | LLaMA-3.1-8B | 0.3599 | 41.73 | 60.24 | 68.80 | 57.34 | 50.35 |
-| **GraphMPA (Ours)** | **LLaMA-3.1-8B** | **0.3775** | **47.05** | **73.65** | **73.00** | **66.54** | **64.28** |
-| Basic LLM | Qwen2.5-7B | 0.0880 | 41.54 | 65.95 | 28.60 | 52.00 | 53.36 |
-| Basic RAG | Qwen2.5-7B | 0.2654 | 47.32 | 65.95 | 50.67 | 50.82 | 55.15 |
-| **GraphMPA (Ours)** | **Qwen2.5-7B** | **0.3734** | **47.64** | **71.79** | **71.92** | **61.96** | **57.61** |
-| Basic LLM | Ministral-8B | 0.1135 | 35.32 | 59.39 | 47.40 | 54.28 | 58.07 |
-| Basic RAG | Ministral-8B | 0.3228 | 43.64 | 64.29 | 66.80 | 56.64 | 63.93 |
-| **GraphMPA (Ours)** | **Ministral-8B** | **0.3873** | **51.76** | **73.92** | **72.82** | **68.66** | **67.06** |
-
-### 2. Verified Live Reproduction on Free Google Colab T4 (Table 3 Ablation)
+### Live Reproduction on Free Google Colab T4 (Table 3 Ablation)
 
 Reproduced end-to-end on a single **free Colab T4 (15 GB VRAM)** using lightweight 4-bit **`Qwen/Qwen3-4B-Instruct-2507`** + **`BAAI/bge-m3`** on **PubMedQA** (`qiaojin/PubMedQA`, disjoint train `[0:150]` → 300 preference pairs, test `[500:700]` → 200 QAs, `threshold=0.5`, `init_resolution=15.0`, `top_k=5`):
 
