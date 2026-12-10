@@ -92,10 +92,30 @@ def main():
     dataset = load_preference_dataset(args.train_file)
     print(f"Loaded {len(dataset)} preference samples from {args.train_file}")
 
-    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
-    compute_dtype = torch.bfloat16 if use_bf16 else torch.float16
+    # Tesla T4 (compute capability 7.5) does not support native bf16 GEMM kernels
+    # used by TRL's chunked_logprob; only enable bf16 on Ampere+ (cc >= 8.0).
+    has_native_bf16 = (
+        torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8
+    )
+    compute_dtype = (
+        torch.bfloat16
+        if has_native_bf16
+        else (torch.float16 if torch.cuda.is_available() else torch.float32)
+    )
 
-    model_kwargs = {"device_map": "auto"}
+    import transformers
+
+    dtype_kw = (
+        "dtype"
+        if int(transformers.__version__.split(".")[0]) >= 5
+        else "torch_dtype"
+    )
+    model_kwargs = {
+        "device_map": "auto",
+        # Explicitly cast non-quantized layers (e.g., lm_head) to fp16 on T4
+        # instead of keeping model config's default bfloat16.
+        dtype_kw: compute_dtype,
+    }
     if args.load_in_4bit:
         model_kwargs["quantization_config"] = BitsAndBytesConfig(
             load_in_4bit=True,
@@ -103,8 +123,6 @@ def main():
             bnb_4bit_compute_dtype=compute_dtype,
             bnb_4bit_use_double_quant=True,
         )
-    else:
-        model_kwargs["torch_dtype"] = compute_dtype if torch.cuda.is_available() else torch.float32
 
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
     if tokenizer.pad_token is None:
@@ -135,7 +153,7 @@ def main():
     trl_loss_type = "exo_pair" if args.loss_type == "ms" else "sigmoid"
     label_smoothing = args.label_smoothing if args.loss_type == "ms" else 0.0
 
-    # Build DPOConfig kwargs compatible across TRL versions (0.11 - 0.16+)
+    # Build DPOConfig kwargs compatible across TRL versions (0.11 - 1.20+)
     dpo_sig = inspect.signature(DPOConfig.__init__).parameters
     config_kwargs = {
         "output_dir": args.output_dir,
@@ -146,15 +164,18 @@ def main():
         "num_train_epochs": args.epochs,
         "per_device_train_batch_size": args.per_device_batch_size,
         "gradient_accumulation_steps": args.grad_accum_steps,
-        "gradient_checkpointing": True,
-        "bf16": use_bf16,
-        "fp16": torch.cuda.is_available() and not use_bf16,
+        "bf16": has_native_bf16,
+        "fp16": torch.cuda.is_available() and not has_native_bf16,
         "logging_steps": args.logging_steps,
         "save_steps": args.save_steps,
         "save_total_limit": 2,
         "seed": args.seed,
         "report_to": "none",
     }
+    if "activation_checkpointing" in dpo_sig:
+        config_kwargs["activation_checkpointing"] = True
+    elif "gradient_checkpointing" in dpo_sig:
+        config_kwargs["gradient_checkpointing"] = True
     if "max_length" in dpo_sig:
         config_kwargs["max_length"] = args.max_length
     if "max_prompt_length" in dpo_sig:

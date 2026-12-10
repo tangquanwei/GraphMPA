@@ -61,19 +61,28 @@ class HF_LLM(BaseLLM):
         self.device = getattr(self.model, "device", torch.device("cpu"))
 
     def _load_hf_model(self):
+        import inspect
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        # Choose a safe dtype for CPU / MPS / CUDA when user didn't specify one.
+        # Choose a safe dtype for CPU / MPS / CUDA (only use bf16 on Ampere+ cc >= 8.0).
         if self.dtype is not None:
             torch_dtype = self.dtype
         elif torch.cuda.is_available():
-            torch_dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+            has_native_bf16 = torch.cuda.get_device_capability(0)[0] >= 8
+            torch_dtype = torch.bfloat16 if has_native_bf16 else torch.float16
         else:
             torch_dtype = torch.float32
 
+        import transformers
+
+        dtype_kw = (
+            "dtype"
+            if int(transformers.__version__.split(".")[0]) >= 5
+            else "torch_dtype"
+        )
         load_kwargs: dict[str, Any] = {
-            "torch_dtype": torch_dtype,
+            dtype_kw: torch_dtype,
             "device_map": self.device_map,
         }
         if self.attn_impl is not None:
