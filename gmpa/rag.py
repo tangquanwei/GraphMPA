@@ -121,6 +121,7 @@ class Rag:
         cache_file_name: Optional[str] = None,
         enable_large_chunk_summary: bool = False,
         large_chunk_size: int = 512,
+        summary_batch_size: int = 1,
     ):
         self.clear()
 
@@ -187,26 +188,65 @@ class Rag:
 
             summarization_outputs = []
             model = self.summary_llm if self.summary_llm else self.qa_llm
-            for text in tqdm(community_context, desc="Summarizing communities"):
-                if self.summary_cache is not None and text in self.summary_cache:
-                    output = self.summary_cache[text]
-                else:
+            if summary_batch_size > 1:
+                results_map: dict[str, str] = (
+                    dict(self.summary_cache) if self.summary_cache is not None else {}
+                )
+                uncached = [t for t in community_context if t not in results_map]
+                for start in tqdm(
+                    range(0, len(uncached), summary_batch_size),
+                    desc="Summarizing communities (batched)",
+                ):
+                    batch = uncached[start : start + summary_batch_size]
                     try:
-                        output = model.summarize(
-                            text,
+                        batch_outs = model.summarize_batch(
+                            batch,
                             max_new_tokens=summarization_length,
+                            batch_size=summary_batch_size,
                         )
-                        if self.summary_cache is not None:
-                            self.summary_cache[text] = output
+                        for t, out in zip(batch, batch_outs):
+                            if out:
+                                results_map[t] = out
+                                if self.summary_cache is not None:
+                                    self.summary_cache[t] = out
                     except Exception as e:
-                        logger.warning(
-                            f"Summarization failed ({e}), input len={len(text)}"
-                        )
+                        logger.warning(f"Batched summarization failed ({e}); falling back sequentially.")
                         model.reload_model()
-                        continue
+                        for t in batch:
+                            try:
+                                out = model.summarize(t, max_new_tokens=summarization_length)
+                                if out:
+                                    results_map[t] = out
+                                    if self.summary_cache is not None:
+                                        self.summary_cache[t] = out
+                            except Exception as e2:
+                                logger.warning(f"Summarization failed ({e2}), input len={len(t)}")
+                                model.reload_model()
+                for text in community_context:
+                    out = results_map.get(text)
+                    if out:
+                        summarization_outputs.append(out)
+            else:
+                for text in tqdm(community_context, desc="Summarizing communities"):
+                    if self.summary_cache is not None and text in self.summary_cache:
+                        output = self.summary_cache[text]
+                    else:
+                        try:
+                            output = model.summarize(
+                                text,
+                                max_new_tokens=summarization_length,
+                            )
+                            if self.summary_cache is not None:
+                                self.summary_cache[text] = output
+                        except Exception as e:
+                            logger.warning(
+                                f"Summarization failed ({e}), input len={len(text)}"
+                            )
+                            model.reload_model()
+                            continue
 
-                if output:
-                    summarization_outputs.append(output)
+                    if output:
+                        summarization_outputs.append(output)
 
             if not summarization_outputs:
                 logger.warning(

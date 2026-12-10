@@ -24,7 +24,7 @@ import json
 from pathlib import Path
 
 
-def load_preference_dataset(train_file: str):
+def load_preference_dataset(train_file: str, use_chat_format: bool = False):
     from datasets import Dataset
 
     rows = []
@@ -34,13 +34,22 @@ def load_preference_dataset(train_file: str):
             if not line:
                 continue
             item = json.loads(line)
-            rows.append(
-                {
-                    "prompt": item["prompt"],
-                    "chosen": item["chosen"],
-                    "rejected": item["rejected"],
-                }
-            )
+            if use_chat_format:
+                rows.append(
+                    {
+                        "prompt": [{"role": "user", "content": item["prompt"]}],
+                        "chosen": [{"role": "assistant", "content": item["chosen"]}],
+                        "rejected": [{"role": "assistant", "content": item["rejected"]}],
+                    }
+                )
+            else:
+                rows.append(
+                    {
+                        "prompt": item["prompt"],
+                        "chosen": item["chosen"],
+                        "rejected": item["rejected"],
+                    }
+                )
     if not rows:
         raise ValueError(f"No training records found in {train_file}")
     return Dataset.from_list(rows)
@@ -89,8 +98,16 @@ def main():
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     from trl import DPOConfig, DPOTrainer
 
-    dataset = load_preference_dataset(args.train_file)
-    print(f"Loaded {len(dataset)} preference samples from {args.train_file}")
+    tokenizer = AutoTokenizer.from_pretrained(args.model_name)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+
+    use_chat_format = bool(getattr(tokenizer, "chat_template", None))
+    dataset = load_preference_dataset(args.train_file, use_chat_format=use_chat_format)
+    print(
+        f"Loaded {len(dataset)} preference samples from {args.train_file} "
+        f"(chat_format={use_chat_format})"
+    )
 
     # Tesla T4 (compute capability 7.5) does not support native bf16 GEMM kernels
     # used by TRL's chunked_logprob; only enable bf16 on Ampere+ (cc >= 8.0).
@@ -123,10 +140,6 @@ def main():
             bnb_4bit_compute_dtype=compute_dtype,
             bnb_4bit_use_double_quant=True,
         )
-
-    tokenizer = AutoTokenizer.from_pretrained(args.model_name)
-    if tokenizer.pad_token is None:
-        tokenizer.pad_token = tokenizer.eos_token
 
     model = AutoModelForCausalLM.from_pretrained(args.model_name, **model_kwargs)
     model.config.use_cache = False

@@ -45,6 +45,17 @@ from gmpa import (
 )
 
 
+PUBMEDQA_RAG_PROMPT = """Given the biomedical Question and Context below, write a brief 1-2 sentence reasoning and then answer strictly with one of: yes, no, or maybe.
+Use the exact format:
+###Reason: <1-2 concise sentences based on the context>
+###Answer: <yes or no or maybe>
+
+Question: {question}
+
+Context:
+{context}"""
+
+
 class _MockEmbedder(BaseEmbedder):
     def __init__(self, dim: int = 64):
         self.dim = dim
@@ -155,6 +166,7 @@ def parse_args():
 
     parser.add_argument("--num_layers", type=int, default=2)
     parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument("--init_resolution", type=float, default=1.0)
     parser.add_argument("--graph_top_k", type=int, default=10)
     parser.add_argument("--max_k", type=int, default=5, help="Max progressive context size C_1..C_K.")
     parser.add_argument("--max_samples", type=int, default=500, help="Number of train QAs (<=500).")
@@ -191,9 +203,11 @@ def main():
             top_k=args.graph_top_k,
             num_layers=args.num_layers,
             threshold=args.threshold,
+            init_resolution=args.init_resolution,
             summarization_length=192,
             normalize_embeddings=True,
             cache_file_name=str(index_dir.parent / "train_summary_cache.pkl"),
+            summary_batch_size=8 if args.backend == "hf" else 1,
         )
         rag.save(str(index_dir))
 
@@ -202,6 +216,8 @@ def main():
         rag=rag,
         llm=llm,
         max_k=args.max_k,
+        prompt_template=PUBMEDQA_RAG_PROMPT,
+        numbered_context=True,
         output_jsonl=args.output_jsonl,
     )
     print(f"Built {len(samples)} preference pairs -> {args.output_jsonl}")

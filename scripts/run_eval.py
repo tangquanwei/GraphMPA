@@ -229,6 +229,7 @@ def parse_args():
     parser.add_argument("--top_k", type=int, default=5, help="Retrieval top-k passages.")
     parser.add_argument("--graph_top_k", type=int, default=10, help="Top-k edges per node.")
     parser.add_argument("--threshold", type=float, default=0.5, help="Edge similarity threshold tau.")
+    parser.add_argument("--init_resolution", type=float, default=1.0, help="Community resolution gamma (>1 yields smaller, tighter communities).")
     parser.add_argument("--community_algorithm", choices=["leiden", "louvain"], default="leiden")
     parser.add_argument("--summarization_length", type=int, default=192)
     parser.add_argument("--max_new_tokens", type=int, default=256)
@@ -276,20 +277,31 @@ def main():
                 top_k=args.graph_top_k,
                 num_layers=effective_layers,
                 threshold=args.threshold,
+                init_resolution=args.init_resolution,
                 summarization_length=args.summarization_length,
                 normalize_embeddings=True,
                 cache_file_name=str(out_dir / "summary_cache.pkl"),
+                summary_batch_size=args.batch_size if args.backend == "hf" else 1,
             )
             rag.save(str(index_dir))
         graph_build_sec = round(time.time() - t_build, 2)
         print(f"Graph ready ({len(rag.layers)} layers) in {graph_build_sec}s | stats: {rag.get_stat()}")
 
-    # Prepare prompts (with multi-layer retrieval when RAG is enabled)
+    # Prepare prompts (with multi-layer retrieval & per-layer contribution tracking)
     prompts: list[str] = []
     contexts_list: list[list[str]] = []
+    layer_counts: Counter = Counter()
     for item in test_qas:
         if rag is not None:
-            ctx = rag.retrieve(item["question"], top_k=args.top_k, sort_by_embedding=True)
+            layered = rag.retrieve(
+                item["question"],
+                top_k=args.top_k,
+                sort_by_embedding=True,
+                from_layer=True,
+            )
+            ctx = [text for (_, text), _ in layered]
+            for _, layer_idx in layered:
+                layer_counts[f"layer_{layer_idx}"] += 1
             ctx_formatted = "\n".join(f"[{i}] {c}" for i, c in enumerate(ctx, 1))
             prompt = PUBMEDQA_RAG_PROMPT.format(
                 question=item["question"], context=ctx_formatted
@@ -380,6 +392,7 @@ def main():
         "accuracy": round(accuracy * 100.0, 2),
         "pred_distribution": dict(pred_counts),
         "gold_distribution": dict(gold_counts),
+        "layer_retrieval_counts": dict(layer_counts),
         "graph_build_sec": graph_build_sec,
         "inference_sec": inference_sec,
         "total_sec": round(time.time() - t0, 2),

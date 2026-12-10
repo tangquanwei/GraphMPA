@@ -25,11 +25,13 @@ BATCH_SIZE="${BATCH_SIZE:-8}"
 TOP_K="${TOP_K:-5}"
 NUM_LAYERS="${NUM_LAYERS:-2}"
 THRESHOLD="${THRESHOLD:-0.5}"
-MAX_EVAL_SAMPLES="${MAX_EVAL_SAMPLES:-500}"
-MAX_TRAIN_SAMPLES="${MAX_TRAIN_SAMPLES:-500}"
-MAX_PREF_K="${MAX_PREF_K:-3}"
+INIT_RESOLUTION="${INIT_RESOLUTION:-15.0}"
+EPOCHS="${EPOCHS:-1}"
+MAX_EVAL_SAMPLES="${MAX_EVAL_SAMPLES:-200}"
+MAX_TRAIN_SAMPLES="${MAX_TRAIN_SAMPLES:-150}"
+MAX_PREF_K="${MAX_PREF_K:-2}"
 RUN_BASELINES="${RUN_BASELINES:-1}"
-RUN_DPO_ABLATION="${RUN_DPO_ABLATION:-0}"
+RUN_DPO_ABLATION="${RUN_DPO_ABLATION:-1}"
 WORK_DIR="${WORK_DIR:-output/recipe_pubmedqa}"
 
 QUANT_FLAG=""
@@ -84,6 +86,7 @@ python -u scripts/run_eval.py \
   --num_layers "${NUM_LAYERS}" \
   --top_k "${TOP_K}" \
   --threshold "${THRESHOLD}" \
+  --init_resolution "${INIT_RESOLUTION}" \
   --batch_size "${BATCH_SIZE}" \
   --max_samples "${MAX_EVAL_SAMPLES}" \
   --index_dir "${WORK_DIR}/test_graph_index" \
@@ -98,13 +101,14 @@ python -u scripts/build_pref_data.py \
   ${QUANT_FLAG} \
   --num_layers "${NUM_LAYERS}" \
   --threshold "${THRESHOLD}" \
+  --init_resolution "${INIT_RESOLUTION}" \
   --max_k "${MAX_PREF_K}" \
   --max_samples "${MAX_TRAIN_SAMPLES}" \
   --use_gold_reason \
   --index_dir "${WORK_DIR}/train_graph_index" \
   --output_jsonl "${WORK_DIR}/pref_train.jsonl"
 
-# 4. Mode-Seeking Preference Alignment (MSPA: reverse-KL / exo_pair, paper lr=1e-5, bs=4, 2 epochs)
+# 4. Mode-Seeking Preference Alignment (MSPA: reverse-KL / exo_pair, paper lr=1e-5, bs=4)
 echo "[Step 4/5] Training MSPA LoRA adapter (loss_type=ms / exo_pair)..."
 python -u scripts/train_mspa.py \
   --model_name "${LLM_MODEL}" \
@@ -113,7 +117,7 @@ python -u scripts/train_mspa.py \
   --loss_type ms \
   --beta 0.1 \
   --learning_rate 1e-5 \
-  --epochs 2 \
+  --epochs "${EPOCHS}" \
   --per_device_batch_size 1 \
   --grad_accum_steps 4 \
   ${QUANT_FLAG}
@@ -130,6 +134,7 @@ python -u scripts/run_eval.py \
   --num_layers "${NUM_LAYERS}" \
   --top_k "${TOP_K}" \
   --threshold "${THRESHOLD}" \
+  --init_resolution "${INIT_RESOLUTION}" \
   --batch_size "${BATCH_SIZE}" \
   --max_samples "${MAX_EVAL_SAMPLES}" \
   --index_dir "${WORK_DIR}/test_graph_index" \
@@ -145,7 +150,7 @@ if [[ "${RUN_DPO_ABLATION}" == "1" ]]; then
     --loss_type dpo \
     --beta 0.1 \
     --learning_rate 1e-5 \
-    --epochs 2 \
+    --epochs "${EPOCHS}" \
     --per_device_batch_size 1 \
     --grad_accum_steps 4 \
     ${QUANT_FLAG}
@@ -160,6 +165,7 @@ if [[ "${RUN_DPO_ABLATION}" == "1" ]]; then
     --num_layers "${NUM_LAYERS}" \
     --top_k "${TOP_K}" \
     --threshold "${THRESHOLD}" \
+    --init_resolution "${INIT_RESOLUTION}" \
     --batch_size "${BATCH_SIZE}" \
     --max_samples "${MAX_EVAL_SAMPLES}" \
     --index_dir "${WORK_DIR}/test_graph_index" \

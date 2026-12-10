@@ -137,7 +137,7 @@ python scripts/run_eval.py \
 
 - Switch `--mode` between `basic_llm`, `basic_rag` (1 layer), and `graphmpa` (2 layers) to reproduce Table 1 / Table 3 comparisons.
 - Pass `--adapter_path output/mspa-lora` to evaluate an MSPA-aligned LoRA checkpoint.
-- Verified on Colab T4 (unaligned `Qwen/Qwen3-4B-Instruct-2507` 4-bit + `BAAI/bge-m3`, 500 PubMedQA test QAs, 1,652 passages, 2-layer Leiden graph): **62.80% accuracy** (314/500, 0 parse failures; 4 min graph build + 12 min batched inference).
+- Verified Table 3 ablation on Colab T4 (`Qwen/Qwen3-4B-Instruct-2507` 4-bit + `BAAI/bge-m3`, PubMedQA 200 held-out test QAs, `init_resolution=15.0`): **`w/o Retrieval` 30.00% → `w/o Summarization` 65.50% → `w/o Training` 67.00% → `w/ DPO` 67.50% → `GraphMPA Full (MS)` 68.00%** (see [REPRODUCE.md](REPRODUCE.md) for full details and one-command script).
 
 ---
 

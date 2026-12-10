@@ -9,6 +9,15 @@ class BaseLLM(ABC):
     def summarize(self, context: str, max_new_tokens: int = 512) -> str:
         pass
 
+    def summarize_batch(
+        self,
+        contexts: list[str],
+        max_new_tokens: int = 512,
+        batch_size: int = 8,
+    ) -> list[str]:
+        """Default sequential fallback; subclasses may override with batched generation."""
+        return [self.summarize(ctx, max_new_tokens=max_new_tokens) for ctx in contexts]
+
     @abstractmethod
     def answer_question(self, question: str, max_new_tokens: int = 256) -> str:
         pass
@@ -257,6 +266,24 @@ class HF_LLM(BaseLLM):
         prompt = self._format_chat(instruction) if use_chat_template else instruction
         text = self._generate(prompt, max_new_tokens)
         return text.strip()
+
+    def summarize_batch(
+        self,
+        contexts: list[str],
+        max_new_tokens: int = 512,
+        batch_size: int = 8,
+    ) -> list[str]:
+        """Batched left-padded summarization for faster hierarchical graph construction."""
+        instructions = [
+            "Write a summary of the following, including as many key details as possible:\n\n"
+            f"{ctx}"
+            for ctx in contexts
+        ]
+        return self.answer_questions_batch(
+            instructions,
+            max_new_tokens=max_new_tokens,
+            batch_size=batch_size,
+        )
 
     def reload_model(self):
         import torch

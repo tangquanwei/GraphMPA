@@ -413,12 +413,21 @@ class FAISSDB:
             logger.warning("Graph has no edges; skipping Leiden community detection.")
             return []
 
-        communities = la.find_partition(
-            graph=self.graph,
-            partition_type=la.ModularityVertexPartition,
-            seed=seed,
-            weights=weights if use_weights else None,
-        )
+        if init_resolution is not None and init_resolution != 1.0:
+            communities = la.find_partition(
+                graph=self.graph,
+                partition_type=la.RBConfigurationVertexPartition,
+                resolution_parameter=init_resolution,
+                seed=seed,
+                weights=weights if use_weights else None,
+            )
+        else:
+            communities = la.find_partition(
+                graph=self.graph,
+                partition_type=la.ModularityVertexPartition,
+                seed=seed,
+                weights=weights if use_weights else None,
+            )
         self.communities = list(communities)
         comm_lens = [len(c) for c in communities]
         if comm_lens:

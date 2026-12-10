@@ -35,10 +35,16 @@ def format_qa_prompt(
     context: Sequence[str],
     options: Optional[str] = None,
     prompt_template: str = DEFAULT_QA_PROMPT,
+    numbered_context: bool = False,
 ) -> str:
     """Format a GraphMPA QA prompt with question, optional choices, and retrieved context."""
     q_text = f"{question}\nOptions:\n{options}" if options else question
-    return prompt_template.format(question=q_text, context=list(context))
+    ctx_val = (
+        "\n".join(f"[{i}] {c}" for i, c in enumerate(context, 1))
+        if numbered_context
+        else list(context)
+    )
+    return prompt_template.format(question=q_text, context=ctx_val)
 
 
 def format_chosen_response(reason: str, answer: str) -> str:
@@ -59,6 +65,7 @@ def build_preference_samples(
     include_empty_context: bool = False,
     max_reason_tokens: int = 192,
     prompt_template: str = DEFAULT_QA_PROMPT,
+    numbered_context: bool = False,
     output_jsonl: Optional[str] = None,
 ) -> list[dict]:
     """
@@ -109,6 +116,7 @@ def build_preference_samples(
                 context=sub_context,
                 options=options,
                 prompt_template=prompt_template,
+                numbered_context=numbered_context,
             )
             samples.append(
                 {
